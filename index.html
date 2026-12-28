@@ -1,0 +1,1723 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Gateway Incentives Board</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@700;800&display=swap">
+<style>
+/* Layout: sticky brand header, deadline ticker, then a two-column board (table left, closing-soon rail right). Palette taken from the Gateway Fleets mark: signal blue, bolt green, near-black ink. */
+:root{
+  --bg:#F4F9FE; --surface:#FFFFFF; --surface2:#EAF3FC; --line:#DAE6F2; --ink:#141414; --muted:#525252;
+  --blue:#066BDE; --blue-ink:#005DC6; --green:#02D710; --green-ink:#0A8A14;
+  --s-open:#0B9E18; --s-rolling:#0E96A3; --s-recurring:#066BDE; --s-upcoming:#B87A00; --s-unclear:#667889; --s-closed:#C1443A; --s-ended:#6A6E75;
+  --f-display:'Montserrat','Helvetica Neue',Arial,sans-serif; --f-body:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+  --radius:10px; --shadow:0 1px 2px rgba(10,17,24,.06),0 4px 16px rgba(10,17,24,.05);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0C1116; --surface:#141A21; --surface2:#1B242E; --line:#27323E; --ink:#EAF1F7; --muted:#92A4B5;
+  --blue:#2491EB; --blue-ink:#7CBDF3; --green:#67E770; --green-ink:#9AEF9F;
+  --s-open:#67E770; --s-rolling:#35C6D3; --s-recurring:#7CBDF3; --s-upcoming:#F2B84B; --s-unclear:#9AA9B8; --s-closed:#F0786D; --s-ended:#9A9FA7;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 16px rgba(0,0,0,.3); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0C1116; --surface:#141A21; --surface2:#1B242E; --line:#27323E; --ink:#EAF1F7; --muted:#92A4B5;
+  --blue:#2491EB; --blue-ink:#7CBDF3; --green:#67E770; --green-ink:#9AEF9F;
+  --s-open:#67E770; --s-rolling:#35C6D3; --s-recurring:#7CBDF3; --s-upcoming:#F2B84B; --s-unclear:#9AA9B8; --s-closed:#F0786D; --s-ended:#9A9FA7;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 16px rgba(0,0,0,.3); color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:90px}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--f-body);font-variant-numeric:tabular-nums;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--surface);z-index:30}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1320px;margin:0 auto}
+a{color:var(--blue-ink)}
+
+/* header */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px)));padding:0 max(16px,env(safe-area-inset-left,0px));background:var(--surface) linear-gradient(90deg,#02d710,#2491eb 50%,#02d710) no-repeat bottom/100% 3px;border-bottom:0}
+.top .wrap{display:flex;align-items:center;gap:20px;min-height:64px;flex-wrap:wrap;padding-block:8px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.brand{gap:12px}
+.brand .gi{width:46px;height:46px;flex:none}
+.brand .gw{width:144px;height:38px;flex:none;color:var(--ink)}
+.ttl{font:700 13px var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding-left:20px;border-left:1px solid var(--line)}
+nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav button{background:none;border:0;padding:8px 14px;border-radius:9999px;color:var(--ink);font-weight:700}
+nav button:hover{background:var(--surface2)}
+nav button[aria-current="page"]{background:var(--blue);color:#fff}
+.asof{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.live{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 var(--green);animation:pulse 2.4s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.theme{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 10px;font-size:12px;color:var(--muted)}
+
+/* ticker */
+.ticker{display:flex;align-items:stretch;background:var(--ink);color:#fff;margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px)));overflow:hidden}
+:root[data-theme="dark"] .ticker{background:#0F2236}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .ticker{background:#0F2236}}
+.tk-label{flex:none;background:#02D710;color:#141414;font:800 11px var(--f-display);letter-spacing:.14em;text-transform:uppercase;padding:10px 14px 10px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center}
+.tk-view{flex:1;min-width:0;overflow:hidden;position:relative;-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
+.tk-track{display:flex;gap:64px;width:max-content;padding:9px 0;animation:tick 240s linear infinite}
+.tk-view:hover .tk-track,.tk-view:focus-within .tk-track{animation-play-state:paused}
+@keyframes tick{to{transform:translateX(-50%)}}
+.tk-item{background:none;border:0;color:rgba(255,255,255,.86);white-space:nowrap;display:flex;gap:8px;align-items:baseline;padding:0;font-size:13px}
+.tk-item .d{font-weight:600;color:#9ADBB8}
+.tk-item .c{font-size:12px;opacity:.6}
+@media (prefers-reduced-motion: reduce){.tk-track{animation:none}.tk-view{overflow-x:auto}.live{animation:none}}
+
+@media (max-width:700px){.top{position:static}.ttl{border-left:0;padding-left:0;flex-basis:100%;order:3}nav{margin-left:0;order:4}}
+main{padding-top:20px}
+.view[hidden]{display:none}
+h2{font:800 20px/1.2 var(--f-display);margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 16px}
+
+/* KPI tiles */
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;text-align:left;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:2px;min-width:0}
+.kpi:hover{border-color:var(--blue)}
+.kpi .n{font:800 28px/1 var(--f-display);color:var(--c,var(--ink))}
+.kpi .l{font-size:12px;color:var(--muted);font-weight:500}
+.kpi[aria-pressed="true"]{border-color:var(--c,var(--blue));box-shadow:inset 0 0 0 1px var(--c,var(--blue)),var(--shadow)}
+@media (max-width:1000px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:520px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* layout */
+.board{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+@media (max-width:1100px){.board{grid-template-columns:minmax(0,1fr)}.board>.rail{display:none}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.rail{display:flex;flex-direction:column;gap:14px;min-width:0}
+.rail h3{font:700 12px var(--f-display);letter-spacing:.12em;text-transform:uppercase;margin:0;padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;color:var(--muted)}
+.dl{display:flex;gap:12px;align-items:flex-start;padding:10px 14px;border-bottom:1px solid var(--line);width:100%;text-align:left;background:none;border-left:0;border-right:0;border-top:0;min-width:0}
+.dl:last-child{border-bottom:0}
+.dl:hover{background:var(--surface2)}
+.dl .dt{flex:none;width:46px;text-align:center;border-radius:8px;background:var(--surface2);padding:5px 0}
+.dl .dt b{display:block;font:800 18px/1 var(--f-display)}
+.dl .dt span{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.dl .tx{min-width:0;flex:1}
+.dl .tx b{display:block;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.dl .tx small{color:var(--muted)}
+.cd{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;background:color-mix(in srgb,var(--s-upcoming) 16%,transparent);color:var(--s-upcoming);margin-left:6px;white-space:nowrap}
+.cd.soon{background:color-mix(in srgb,var(--s-closed) 16%,transparent);color:var(--s-closed)}
+.empty{padding:16px 14px;color:var(--muted)}
+
+/* filters */
+.filters{padding:12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.filters .full{grid-column:1/-1}
+@media (max-width:900px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.f label{display:block;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+.f input[type=search],.f select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);min-width:0}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:4px 11px;font-size:12.5px;font-weight:600;display:flex;gap:6px;align-items:center}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--c,var(--muted))}
+.chip[aria-pressed="true"]{background:color-mix(in srgb,var(--c,var(--blue)) 15%,var(--surface));border-color:var(--c,var(--blue))}
+.bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 2px 8px;color:var(--muted)}
+.bar label{display:flex;gap:6px;align-items:center}
+.linkbtn{background:none;border:0;color:var(--blue-ink);font-weight:600;padding:0}
+
+/* rows */
+.thead,.row{display:grid;grid-template-columns:92px minmax(220px,2.4fr) minmax(110px,1fr) minmax(150px,1.5fr) minmax(130px,1.4fr) 62px 26px;gap:12px;align-items:start;padding:10px 14px}
+.thead{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);position:sticky;top:calc(64px + env(safe-area-inset-top,0px));background:var(--surface);z-index:5;border-radius:var(--radius) var(--radius) 0 0}
+.item{border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.row{width:100%;background:none;border:0;text-align:left}
+.row:hover{background:var(--surface2)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,var(--c) 15%,transparent);color:var(--c);white-space:nowrap}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}
+.st-Open{--c:var(--s-open)}.st-Rolling{--c:var(--s-rolling)}.st-Recurring{--c:var(--s-recurring)}.st-Upcoming{--c:var(--s-upcoming)}.st-Unclear{--c:var(--s-unclear)}.st-Closed{--c:var(--s-closed)}.st-Ended{--c:var(--s-ended)}
+.pg b{display:block;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.pg small{color:var(--muted);display:block;overflow-wrap:anywhere}
+.tag{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:0 5px;margin-top:3px}
+.clip{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.fit{display:flex;gap:3px}
+.fit span{width:24px;height:22px;border-radius:5px;font:800 12px/20px var(--f-display);text-align:center;border:1px dashed var(--line);color:var(--muted)}
+.fit span.on{background:var(--green);border:1px solid var(--green);color:#04210F}
+.vf{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800}
+.vf.y{background:color-mix(in srgb,var(--green) 22%,transparent);color:var(--green-ink)}
+.vf.n{border:1.5px dashed var(--s-upcoming);color:var(--s-upcoming)}
+.detail{padding:4px 14px 16px 14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px;background:var(--surface2)}
+.detail .k{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.detail .v{overflow-wrap:anywhere}
+.detail .wide{grid-column:1/-1}
+@media (max-width:700px){.detail{grid-template-columns:minmax(0,1fr)}}
+.chg{border-left:3px solid var(--blue);padding:6px 10px;background:var(--surface);border-radius:0 6px 6px 0}
+
+@media (max-width:860px){
+  .thead{display:none}
+  .row{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"st fit vf" "pg pg pg" "dt dt dt" "am am am";gap:8px 10px}
+  .row>.c-st{grid-area:st}.row>.c-pg{grid-area:pg}.row>.c-wh{display:none}.row>.c-dt{grid-area:dt}.row>.c-am{grid-area:am}.row>.c-ft{grid-area:fit;justify-self:end}.row>.c-vf{grid-area:vf}
+}
+
+/* markets */
+.reg{margin-bottom:22px}
+.reg h3{font:700 12px var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.mk{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px;min-width:0}
+.mk:hover{border-color:var(--blue)}
+.mk b{font-weight:700}
+.mk small{color:var(--muted)}
+.mk .big{font:800 26px/1 var(--f-display);color:var(--s-open)}
+.mk .big span{font:500 12px var(--f-body);color:var(--muted);margin-left:6px}
+.mk .mini{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.mk .mini b{color:var(--ink)}
+.trk-add{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px;margin-bottom:12px}
+.trk-find{position:relative;flex:1 1 320px;min-width:0}
+.trk-find input{width:100%;border:1px solid var(--line);border-radius:9999px;padding:9px 14px;background:var(--surface)}
+.trk-res{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:15;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);max-height:340px;overflow:auto}
+.trk-res button{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:9px 14px}
+.trk-res button:first-child{border-top:0}.trk-res button:hover,.trk-res button.on{background:var(--surface2)}
+.trk-res button[disabled]{opacity:.55;cursor:default}
+.trk-res b{display:block;font-weight:600;line-height:1.3}.trk-res small{color:var(--muted)}
+.trk-res .none{padding:12px 14px;color:var(--muted);font-size:13px}
+.trk-btn{background:var(--blue);color:#fff;border:0;border-radius:9999px;padding:9px 18px;font-weight:700}
+.trk-btn:disabled{opacity:.5;cursor:default}
+.trk-mine{font-size:13px;color:var(--muted)}
+.trk-sum{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.trk-chip{border:1px solid var(--line);background:var(--surface);border-radius:9999px;padding:5px 12px;font-size:12.5px;font-weight:600}
+.trk-chip b{margin-left:6px;color:var(--blue-ink)}
+.trk-chip[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}.trk-chip[aria-pressed="true"] b{color:#fff}
+.trk-err{background:color-mix(in srgb,var(--s-closed) 12%,var(--surface));border:1px solid var(--s-closed);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:13px}
+.rl{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface2)}.rl-h{font-weight:700;font-size:13px}.rl-h small{font-weight:400;color:var(--muted)}.rl-g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 6px}.rl-c{text-align:center}.rl-c b{display:block;font-size:20px}.rl-c span{font-size:11px;color:var(--muted)}.rl-f{font-size:12px;color:var(--muted)}@media(max-width:520px){.rl-g{grid-template-columns:repeat(2,1fr)}}
+.tag.od{font-weight:700}.tag.od-hi{background:color-mix(in srgb,var(--green) 22%,var(--surface));color:var(--ink)}
+.tag.od-md{background:color-mix(in srgb,var(--s-upcoming) 20%,var(--surface));color:var(--ink)}
+.tag.od-lo{background:color-mix(in srgb,var(--s-closed) 14%,var(--surface));color:var(--ink)}
+.sc-cfg{padding:10px 14px;margin-bottom:12px}.sc-cfg summary{cursor:pointer;font-weight:700}
+.sc-cr{display:grid;grid-template-columns:1fr 2fr 70px;gap:8px;margin-top:8px}
+.sc-cr input{width:100%;border:1px solid var(--line);border-radius:8px;padding:6px 9px;background:var(--surface);font:inherit}
+.sc-cr label{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+.sc-score{text-align:right;min-width:92px}.sc-score b{display:block;font:800 24px var(--f-display);line-height:1}.sc-score small{color:var(--muted);font-size:12px;font-weight:600}
+.sc-score.hi b{color:var(--green-ink,#0a7d12)}.sc-score.md b{color:var(--s-upcoming)}.sc-score.lo b{color:var(--s-closed)}
+.sc-bar{height:6px;border-radius:9999px;background:var(--line);margin:10px 0 4px;overflow:hidden}.sc-bar i{display:block;height:100%;background:var(--blue)}
+.sc-bar.hi i{background:var(--green)}.sc-bar.md i{background:var(--s-upcoming)}.sc-bar.lo i{background:var(--s-closed)}
+.sc-row{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:7px 0;border-top:1px solid var(--line)}
+.sc-row:first-of-type{border-top:0}
+.sc-lab{flex:1 1 220px;min-width:0}.sc-lab b{font-size:13.5px}.sc-lab small{display:block;color:var(--muted);font-size:12px}
+.sc-pts{display:flex;gap:4px}
+.sc-pt{width:34px;height:30px;border:1px solid var(--line);background:var(--surface);border-radius:8px;font-weight:700}
+.sc-pt:hover{border-color:var(--blue)}.sc-pt[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.sc-note{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--surface);font:inherit;margin-top:8px}
+.tk-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);margin-bottom:12px;padding:14px 16px}
+.tk-card.ended{opacity:.72}
+.tk-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.tk-top b{font-size:15px}.tk-top small{display:block;color:var(--muted)}
+.tk-links{display:flex;gap:12px;align-items:center;font-size:12.5px}
+.tk-links .alink{padding:0}
+.tk-flag{margin:8px 0 0;font-size:12.5px;font-weight:600;color:var(--s-upcoming)}.tk-flag.bad{color:var(--s-closed)}
+.steps{display:flex;gap:2px;margin:12px 0 6px}
+.step{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;padding:2px 2px 4px;font-size:11.5px;color:var(--muted);position:relative;text-align:center}
+.step::before{content:"";position:absolute;top:13px;left:-50%;right:50%;height:2px;background:var(--line)}
+.step:first-child::before{display:none}
+.step i{position:relative;z-index:1;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12px;background:var(--surface)}
+.step.done i{background:var(--green);border-color:var(--green);color:#141414}.step.done::before,.step.cur::before{background:var(--green)}
+.step.cur i{background:var(--blue);border-color:var(--blue);color:#fff}.step.cur{color:var(--ink);font-weight:700}
+.step:hover i{border-color:var(--blue)}
+.tk-hint{font-size:12.5px;color:var(--muted);margin:0 0 10px}
+.tk-ends{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:12px;color:var(--muted)}
+.tk-end{border:1px solid var(--line);background:var(--surface);border-radius:9999px;padding:3px 10px;font-size:12px;font-weight:600}
+.tk-end.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.tk-grid{display:grid;grid-template-columns:1.4fr .8fr 1fr;gap:10px;margin-top:8px}
+.tk-grid label{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+.tk-grid input,.tk-grid textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--surface);font:inherit}
+.tk-grid .wide{grid-column:1/-1}
+.tk-own{display:flex;gap:8px;align-items:center;font-size:13px;min-height:34px}
+.tk-meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--muted)}
+.tk-meta details summary{cursor:pointer}
+.tk-meta ul{margin:6px 0 0;padding-left:16px}
+@media (max-width:700px){.tk-grid{grid-template-columns:1fr}.step span{font-size:10.5px}}
+.tag.trk{background:color-mix(in srgb,var(--blue) 14%,var(--surface));color:var(--blue-ink);font-weight:700}
+.mkl{display:grid;grid-template-columns:minmax(300px,440px) minmax(0,1fr);gap:18px;align-items:start}
+.mkl-h{margin:0 0 12px;color:var(--muted)}
+.stgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}
+.stile{display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 11px;min-width:0}
+.stile:hover{border-color:var(--blue)}
+.stile[aria-pressed="true"]{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 9%,var(--surface));box-shadow:0 0 0 2px color-mix(in srgb,var(--blue) 25%,transparent)}
+.stile .sn{display:flex;flex-direction:column;min-width:0}.stile b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stile small{color:var(--muted);font-size:11.5px}
+.stile .n{font:800 20px/1 var(--f-display);color:var(--s-open)}.stile .n.z{color:var(--muted);font-weight:700}
+.mk-detail{position:sticky;top:84px;max-height:calc(100vh - 100px);overflow:auto;padding:0}
+.mk-detail .mp-hd{padding:14px}
+.mk-lv{display:block;margin-top:8px;font-size:13px}
+.mk-chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.mk-cl{width:100%;font-size:11.5px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;font-weight:700}
+.mkchip{border:1px solid var(--line);background:var(--surface);border-radius:9999px;padding:4px 11px;font-size:12.5px;font-weight:600}
+.mkchip i{font-style:normal;margin-left:6px;color:var(--s-open);font-weight:800}.mkchip.z i{color:var(--muted)}
+.mkchip.on{background:var(--blue);border-color:var(--blue);color:#fff}.mkchip.on i{color:#fff}
+.mk-sel{padding:10px 14px;font-size:13px;border-bottom:1px solid var(--line);background:var(--surface2)}
+.mk-where{padding:0 14px 6px;font-size:12px;color:var(--muted)}
+@media (max-width:900px){.mkl{grid-template-columns:1fr}.mk-detail{position:static;max-height:none}}
+.mkc{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow);min-width:0;display:flex;flex-direction:column}
+.mkc:hover{border-color:var(--blue)}
+.mkc .mk{border:0;box-shadow:none;background:none;width:100%;flex:1}
+.mk-ap{border-top:1px solid var(--line);padding:6px 12px;font-size:12.5px}
+.mk-ap summary{cursor:pointer;color:var(--blue-ink);font-weight:600}
+.mk-ap ul{list-style:none;margin:6px 0 2px;padding:0;max-height:220px;overflow:auto}
+.mk-ap li{padding:5px 0;border-top:1px solid var(--line)}.mk-ap li:first-child{border-top:0}
+.mk-ap li span{display:block;color:var(--muted);font-size:11.5px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:9999px;overflow:hidden;background:var(--surface)}
+.seg button{background:none;border:0;border-right:1px solid var(--line);padding:7px 14px;font:600 13px var(--f-body);color:var(--ink);cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button:hover{background:var(--surface2)}
+.seg button[aria-pressed="true"]{background:var(--blue);color:#fff}
+.mp-bar .seg button{padding:5px 11px;font-size:12.5px}
+.alink{display:inline-block;font-size:12.5px;font-weight:600;color:var(--blue-ink);text-decoration:none;padding:0 14px 8px}
+.alink:hover{text-decoration:underline}
+.mp-rw{border-top:1px solid var(--line)}.mp-rw .mp-r{border-top:0;padding-bottom:3px}.mp-rw .alink{padding:0 14px 9px}
+
+/* changes + about */
+.clist .item{padding:12px 14px}
+.clist h3{font:700 12px var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0;padding:12px 14px;border-bottom:1px solid var(--line)}
+.clist .hd{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.arrow{color:var(--muted)}
+.about{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:860px){.about{grid-template-columns:minmax(0,1fr)}}
+.about .card{padding:16px}
+.about h3{margin:0 0 8px;font:700 14px var(--f-display)}
+.about ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.stale{background:color-mix(in srgb,var(--s-upcoming) 14%,var(--surface));border:1px solid var(--s-upcoming);border-radius:var(--radius);padding:10px 14px;margin-bottom:14px}
+.loading{padding:40px 0;text-align:center;color:var(--muted)}
+
+/* map */
+.mp{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:18px;align-items:start}
+@media (max-width:1100px){.mp{grid-template-columns:minmax(0,1fr)}}
+.mp-map{overflow:hidden}
+.mp-bar{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.mp-bar label{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--muted);font-weight:600}
+.mp-sl{flex:1 1 280px;min-width:220px}.mp-sfw{position:relative;display:block;flex:1;min-width:0}
+.mp-sfw input{width:100%;border:1px solid var(--line);border-radius:9999px;padding:7px 14px;background:var(--surface);font:inherit;font-weight:400;color:var(--ink)}
+.mp-sfw .trk-res{display:block;z-index:30;text-align:left;font-weight:400}.mp-sfw .trk-res[hidden]{display:none}
+.mp-sfw .trk-res button.on{background:var(--surface2)}
+.mp-bar select{padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);max-width:100%}
+.mp-stage{position:relative;aspect-ratio:960/600;background:linear-gradient(var(--bg),var(--surface2));touch-action:none;cursor:grab}
+.mp-stage:active{cursor:grabbing}
+.mp-stage svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.mp-st{fill:var(--surface);stroke:var(--line);stroke-width:.9;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.mp-st.trk{fill:color-mix(in srgb,var(--blue) 20%,var(--surface))}
+.mp-st.oth{fill:color-mix(in srgb,var(--blue) 8%,var(--surface))}
+.mp-st.sel{fill:color-mix(in srgb,var(--green) 22%,var(--surface));stroke:var(--green-ink);stroke-width:1.6}
+.mp-mk{stroke:var(--surface);stroke-width:1.2;vector-effect:non-scaling-stroke;cursor:pointer}
+.mp-mk.on{fill:var(--s-open)}.mp-mk.off{fill:var(--s-unclear)}
+.mp-mk.hv,.mp-pl.hv{stroke:var(--ink);stroke-width:3}
+.mp-op{cursor:pointer}
+.mp-opbg{fill:var(--surface);stroke:#2491EB;stroke-width:1.4;vector-effect:non-scaling-stroke}
+.mp-op.plan{opacity:.6}
+.mp-op.plan .mp-opbg{stroke-dasharray:3 2}
+.mp-op.hv .mp-opbg{stroke-width:3.2}
+.mp-opt{font-weight:800}
+.mp-opcard{border-left:4px solid #2491EB}
+.mp-tip{position:absolute;z-index:6;pointer-events:none;max-width:240px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:8px 11px;font-size:12.5px;line-height:1.4}
+.mp-tip b{display:block;font-size:13px}.mp-tip span{display:block;color:var(--muted)}.mp-tip em{display:block;font-style:normal;color:var(--blue-ink);font-weight:600;margin-top:3px}
+.mp-lab{font:600 11px var(--f-body);fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round;pointer-events:none}
+.mp-pl{fill:var(--blue);stroke:var(--surface);stroke-width:1.5;vector-effect:non-scaling-stroke;cursor:pointer}
+.mp-rad{fill:color-mix(in srgb,var(--green) 10%,transparent);stroke:var(--green-ink);stroke-width:1.4;stroke-dasharray:5 4;vector-effect:non-scaling-stroke;pointer-events:none}
+.mp-pin path{fill:var(--s-closed);stroke:var(--surface);stroke-width:1.5}
+.mp-pin circle{fill:var(--surface)}
+.mp-ctl{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+.mp-ctl button{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow);font:700 16px var(--f-display);padding:0}
+.mp-ctl button.w{width:auto;padding:0 8px;font-size:12px}
+.mp-scale{position:absolute;left:12px;bottom:10px;font-size:11px;color:var(--muted);font-weight:600}
+.mp-scale i{display:block;height:6px;border:1.5px solid var(--muted);border-top:0;margin-bottom:2px}
+.mp-msg{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:24px;color:var(--muted);background:var(--surface)}
+.mp-legend{display:flex;gap:6px 18px;flex-wrap:wrap;padding:10px 12px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.mp-legend span{display:flex;gap:6px;align-items:center}
+.mp-legend i{width:12px;height:12px;border-radius:3px;border:1px solid var(--line);display:inline-block}
+.mp-legend i.c{border-radius:50%;border:0}
+.mp-panel{min-width:0}
+.mp-hd{padding:14px;border-bottom:1px solid var(--line)}
+.mp-hd h3{margin:0 0 2px;font:800 18px/1.2 var(--f-display)}
+.mp-hd .meta{color:var(--muted);font-size:12.5px}
+.mp-links{display:flex;gap:6px 14px;flex-wrap:wrap;margin-top:8px;font-size:12.5px;font-weight:600}
+.mp-note{margin:0;padding:10px 14px;border-bottom:1px solid var(--line);font-size:13px}
+.mp-note details{margin-top:6px}.mp-note summary{cursor:pointer;color:var(--blue);font-size:12.5px}
+.mp-sl{list-style:none;margin:6px 0 0;padding:0;max-height:240px;overflow:auto;font-size:12px}.mp-sl li{padding:5px 0;border-top:1px solid var(--line)}.mp-sl span{color:var(--muted)}
+.mp-note.warn{background:color-mix(in srgb,var(--s-upcoming) 12%,var(--surface))}
+.mp-note b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.mp-tier{border-bottom:1px solid var(--line)}
+.mp-tier:last-child{border-bottom:0}
+.mp-th{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 14px;cursor:pointer;list-style:none;user-select:none}
+.mp-th::-webkit-details-marker{display:none}
+.mp-th::after{content:"";flex:none;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:-3px 2px 0 4px;transition:transform .15s}
+details.mp-tier[open]>.mp-th::after{transform:rotate(-135deg);margin-top:3px}
+.mp-th:hover h4{color:var(--blue-700,#066BDE)}
+.mp-th .mp-sp{flex:1;text-align:right}
+details.mp-tier[open]>.mp-th{padding-bottom:4px}
+.mp-th h4{margin:0;font:700 12px var(--f-display);letter-spacing:.12em;text-transform:uppercase}
+.mp-th span{color:var(--muted);font-size:12px}
+.mp-why{padding:0 14px 6px;color:var(--muted);font-size:12.5px}
+.mp-r{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:9px 14px;min-width:0}
+.mp-r:hover{background:var(--surface2)}
+.mp-r.dim{opacity:.62}
+.mp-r b{display:block;font-weight:600;line-height:1.3;overflow-wrap:anywhere;margin-top:4px}
+.mp-r small{display:block;color:var(--muted);overflow-wrap:anywhere}
+.mp-r .tag{margin-top:4px;margin-right:4px}
+.mp-empty{padding:4px 14px 14px;color:var(--muted)}
+.mp-ex{padding:8px 14px 12px;color:var(--muted);font-size:12.5px;border-top:1px dashed var(--line)}
+.mp-cov{padding:12px 14px;color:var(--muted);font-size:12px;background:var(--surface2);border-radius:0 0 var(--radius) var(--radius)}
+/* other fuels */
+.alt-sec summary{padding:12px 14px;cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.alt-sec summary::-webkit-details-marker{display:none}
+.alt-sec summary::before{content:'\25B8';color:var(--muted)}
+.alt-sec[open] summary::before{content:'\25BE'}
+.alt-sec summary span{color:var(--muted);font-size:12.5px}
+.alt-sec[open] summary{border-bottom:1px solid var(--line)}
+/* hidden programs */
+.item.hidn .row{opacity:.55}.item.hidn .row:hover{opacity:.9}
+.hid-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.hid-form select,.hid-form input{padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);min-width:0}
+/* schedule */
+#v-schedule [hidden]{display:none!important}
+.sch-head{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;justify-content:space-between;margin:0 0 12px}
+.sch-head h2{font:800 22px var(--f-display);margin:0}
+.sch-head p{margin:0;color:var(--muted);font-size:13px;max-width:70ch}
+.sch-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+@media (max-width:760px){.sch-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sch-ctl{padding:12px;margin-bottom:12px;display:flex;flex-direction:column;gap:10px}
+.sch-row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.sch-row input[type=search],.sch-row select{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);min-width:0}
+.sch-row input[type=search]{flex:1 1 220px}
+.sch-ty{display:flex;flex-wrap:wrap;gap:6px}
+.sch-ty label{display:flex;gap:6px;align-items:center;border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:3px 10px;font-size:12.5px;font-weight:600;cursor:pointer}
+.sch-ty label:has(input:checked){background:var(--surface2);border-color:var(--blue)}
+.sch-ty input{margin:0}
+.sch-dot{width:9px;height:9px;border-radius:50%;display:inline-block;background:var(--c)}
+.t-deadline{--c:var(--s-upcoming)}.t-opens{--c:var(--s-open)}.t-ends{--c:var(--s-ended)}.t-milestone{--c:var(--s-recurring)}.t-task{--c:var(--s-rolling)}
+.sch-nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:8px}
+.sch-nav h3{font:800 20px var(--f-display);margin:0 6px;min-width:11ch;text-align:center}
+.sch-nav button.ic{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:5px 11px;font-weight:700}
+.sch-nav button.ic:hover{border-color:var(--blue)}
+.sch-strip{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;margin-bottom:12px}
+@media (max-width:760px){.sch-strip{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.sch-m{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 4px;text-align:center;display:flex;flex-direction:column;gap:1px;line-height:1.2}
+.sch-m span{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+.sch-m b{font:800 17px var(--f-display)}
+.sch-m.z b{color:var(--muted);font-weight:600}
+.sch-m.cur{box-shadow:inset 0 -3px 0 var(--green)}
+.sch-m[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.sch-m[aria-pressed="true"] span,.sch-m[aria-pressed="true"] b{color:#fff}
+.sch-m:hover{border-color:var(--blue)}
+.sch-main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:16px;align-items:start}
+@media (max-width:1000px){.sch-main{grid-template-columns:minmax(0,1fr)}}
+.sch-cal{overflow:hidden}
+.sch-dow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--surface2);border-bottom:1px solid var(--line)}
+.sch-dow span{padding:6px 8px;font:700 11px var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.sch-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.sch-day{min-height:96px;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--surface);padding:4px 5px;text-align:left;display:flex;flex-direction:column;gap:3px;min-width:0;border-radius:0}
+.sch-day:nth-child(7n){border-right:0}
+.sch-day:hover{background:var(--surface2)}
+.sch-day.out{background:color-mix(in srgb,var(--bg) 70%,var(--surface))}
+.sch-day.out .n{color:var(--muted);opacity:.6}
+.sch-day .n{font:700 12px var(--f-display);width:22px;height:22px;display:flex;align-items:center;justify-content:center;border-radius:50%}
+.sch-day.today .n{background:var(--green);color:#141414}
+.sch-day.sel{box-shadow:inset 0 0 0 2px var(--blue);background:var(--surface2)}
+.sch-day.past .sch-chip{opacity:.55}
+.sch-chip{display:block;font-size:11.5px;line-height:1.25;font-weight:600;padding:2px 5px;border-radius:4px;border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 14%,var(--surface));overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sch-chip.soon{background:color-mix(in srgb,var(--s-closed) 20%,var(--surface));border-left-color:var(--s-closed)}
+.sch-more{font-size:11px;color:var(--muted);font-weight:700;padding-left:4px}
+@media (max-width:760px){.sch-day{min-height:54px;align-items:center}.sch-chip{width:7px;height:7px;padding:0;border:0;border-radius:50%;background:var(--c);font-size:0;display:inline-block}.sch-dots{display:flex;gap:3px;flex-wrap:wrap;justify-content:center}.sch-more{display:none}}
+.sch-side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.sch-agh{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid var(--line);font:700 12px var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.sch-dayh{padding:8px 14px;background:var(--surface2);font-weight:700;font-size:12.5px;display:flex;justify-content:space-between;border-bottom:1px solid var(--line)}
+.sch-mh{padding:10px 14px;font:800 15px var(--f-display);border-bottom:1px solid var(--line);position:sticky;top:70px;background:var(--surface);z-index:2}
+.sch-it{display:flex;gap:12px;padding:11px 14px;border-bottom:1px solid var(--line);border-left:4px solid var(--c)}
+.sch-it.soon{border-left-color:var(--s-closed)}
+.sch-it.past{opacity:.6}
+.sch-dt{flex:none;width:46px;text-align:center;border-radius:8px;background:var(--surface2);padding:5px 0;align-self:flex-start}
+.sch-dt b{display:block;font:800 18px/1 var(--f-display)}
+.sch-dt span{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.sch-bd{min-width:0;flex:1}
+.sch-l1{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:2px}
+.sch-ty2{font:800 10.5px var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--c)}
+.sch-nm{display:block;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.sch-sub{color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
+.sch-nt{font-size:12.5px;margin-top:2px;overflow-wrap:anywhere}
+.sch-act{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin-top:6px;font-size:12.5px}
+.sch-when{font-weight:700}
+.sch-act a{font-weight:600}
+.sch-empty{padding:22px 16px;color:var(--muted)}
+.sch-foot{margin-top:12px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;color:var(--muted);font-size:13px}
+.sch-hz{display:inline-flex;gap:8px;align-items:center;background:var(--surface2);border-radius:99px;padding:3px 6px 3px 12px;font-weight:600;font-size:12.5px}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gfg" gradientUnits="userSpaceOnUse" x1="156" y1="102" x2="97" y2="188"><stop offset="0" stop-color="#19A5A7"/><stop offset="1" stop-color="#02D80F"/></linearGradient>
+    <symbol id="gf-icon" viewBox="44 44 168 167"><path d="M114.0 46.0L103.0 48.6L92.0 53.0L80.1 60.0L72.6 66.0L64.1 75.0L55.9 87.0L50.0 100.1L47.0 111.0L45.6 122.0L45.6 133.0L48.4 149.0L52.7 161.0L60.0 173.8L67.0 182.6L75.9 191.0L85.0 197.2L89.5 192.0L89.5 191.0L92.4 187.0L93.9 175.0L84.4 166.0L77.0 155.8L71.4 142.0L69.6 131.0L69.9 119.0L72.7 108.0L77.0 98.6L82.9 90.0L90.0 82.8L98.1 77.0L107.0 72.6L117.0 69.7L125.0 68.9L188.0 68.9L192.0 68.2L209.2 46.0L207.0 45.0L124.0 45.0ZM163.0 95.6L162.5 97.0L163.5 99.0L162.5 100.0L162.5 104.0L160.5 107.0L160.5 111.0L157.5 117.0L158.0 119.4L184.0 119.3L185.8 120.0L186.2 121.0L186.1 131.0L185.2 139.0L182.1 149.0L178.0 157.1L172.3 165.0L168.0 169.4L156.6 178.0L147.0 182.4L136.0 185.2L117.0 184.9L97.6 202.0L97.0 203.0L98.0 204.0L111.5 208.0L122.0 209.4L135.0 209.4L144.0 208.1L155.0 205.1L170.0 198.1L182.0 189.4L192.0 178.9L199.5 168.0L205.1 156.0L209.3 140.0L210.0 132.0L209.6 96.0L207.0 95.4ZM152.0 132.3L150.5 134.0L149.5 140.0L147.5 143.0L147.0 147.4L149.0 146.5L162.5 134.0L162.6 133.0L161.0 132.2Z" fill="#2491EB"/><path d="M137.0 95.8L132.9 100.0L92.9 153.0L95.0 154.3L114.0 154.3L115.0 155.0L114.8 156.0L95.0 184.6L91.6 188.0L89.5 192.0L86.5 195.0L85.0 199.0L78.8 208.0L79.0 209.2L147.2 148.0L146.5 147.0L147.5 146.0L147.5 143.0L149.5 140.0L149.5 137.0L151.4 133.0L151.0 132.3L139.0 132.2L138.2 131.0L147.0 119.7L157.0 119.4L157.5 117.0L159.5 114.0L159.5 112.0L160.5 111.0L160.5 107.0L162.5 104.0L162.5 100.0L163.5 98.0L162.0 95.7L161.0 95.6Z" fill="url(#gfg)"/></symbol>
+    <symbol id="gf-icon-blue" viewBox="44 44 168 167"><path d="M114.0 46.0L103.0 48.6L92.0 53.0L80.1 60.0L72.6 66.0L64.1 75.0L55.9 87.0L50.0 100.1L47.0 111.0L45.6 122.0L45.6 133.0L48.4 149.0L52.7 161.0L60.0 173.8L67.0 182.6L75.9 191.0L85.0 197.2L89.5 192.0L89.5 191.0L92.4 187.0L93.9 175.0L84.4 166.0L77.0 155.8L71.4 142.0L69.6 131.0L69.9 119.0L72.7 108.0L77.0 98.6L82.9 90.0L90.0 82.8L98.1 77.0L107.0 72.6L117.0 69.7L125.0 68.9L188.0 68.9L192.0 68.2L209.2 46.0L207.0 45.0L124.0 45.0ZM163.0 95.6L162.5 97.0L163.5 99.0L162.5 100.0L162.5 104.0L160.5 107.0L160.5 111.0L157.5 117.0L158.0 119.4L184.0 119.3L185.8 120.0L186.2 121.0L186.1 131.0L185.2 139.0L182.1 149.0L178.0 157.1L172.3 165.0L168.0 169.4L156.6 178.0L147.0 182.4L136.0 185.2L117.0 184.9L97.6 202.0L97.0 203.0L98.0 204.0L111.5 208.0L122.0 209.4L135.0 209.4L144.0 208.1L155.0 205.1L170.0 198.1L182.0 189.4L192.0 178.9L199.5 168.0L205.1 156.0L209.3 140.0L210.0 132.0L209.6 96.0L207.0 95.4ZM152.0 132.3L150.5 134.0L149.5 140.0L147.5 143.0L147.0 147.4L149.0 146.5L162.5 134.0L162.6 133.0L161.0 132.2Z" fill="#2491EB"/><path d="M137.0 95.8L132.9 100.0L92.9 153.0L95.0 154.3L114.0 154.3L115.0 155.0L114.8 156.0L95.0 184.6L91.6 188.0L89.5 192.0L86.5 195.0L85.0 199.0L78.8 208.0L79.0 209.2L147.2 148.0L146.5 147.0L147.5 146.0L147.5 143.0L149.5 140.0L149.5 137.0L151.4 133.0L151.0 132.3L139.0 132.2L138.2 131.0L147.0 119.7L157.0 119.4L157.5 117.0L159.5 114.0L159.5 112.0L160.5 111.0L160.5 107.0L162.5 104.0L162.5 100.0L163.5 98.0L162.0 95.7L161.0 95.6Z" fill="#2491EB"/></symbol>
+    <symbol id="gf-word" viewBox="0 0 136 36" fill="currentColor"><path d="M8.23476 26.014C8.39311 26.014 8.55115 26.1396 8.55115 26.3274V27.8919C8.55115 28.0484 8.42477 28.2053 8.23476 28.2054H3.23028C3.07203 28.2054 2.91412 28.3303 2.91389 28.5179V29.6456C2.91403 29.802 3.04035 29.9581 3.23028 29.9581H7.9813C8.13967 29.9581 8.29769 30.0837 8.29769 30.2715V31.8369C8.29752 31.9934 8.17121 32.1495 7.9813 32.1495H3.23028C3.07192 32.1495 2.91389 32.2751 2.91389 32.4629V35.6874C2.91371 35.8438 2.78655 36 2.59664 36H0.379323C0.221164 35.9998 0.0631186 35.8749 0.0629331 35.6874V26.3896C0.0629658 26.2331 0.189499 26.0772 0.379323 26.077V26.014H8.23476Z"/><path d="M82.6355 26.014C82.7939 26.014 82.9528 26.1396 82.9528 26.3274V27.8613C82.9526 28.0177 82.8254 28.1738 82.6355 28.1738H77.2517V29.9275H82.3829C82.5411 29.9277 82.6993 30.0524 82.6993 30.24V31.7739C82.6993 31.9303 82.5727 32.0871 82.3829 32.0873H77.2517V33.8401H82.6355C82.7939 33.8401 82.9528 33.9657 82.9528 34.1535V35.6874C82.9526 35.8438 82.8254 36 82.6355 36H74.7491C74.5908 35.9999 74.4329 35.875 74.4327 35.6874V26.3896C74.4327 26.2331 74.5591 26.0771 74.7491 26.077V26.014H82.6355Z"/><path d="M27.3656 26.014C27.5556 26.014 27.682 26.1709 27.682 26.3274V33.6519H32.6864C32.8765 33.6519 33.0037 33.8088 33.0037 33.9653V35.6244C33.0037 35.8122 32.8448 35.9378 32.6864 35.9378H25.1483C24.9583 35.9378 24.8319 35.7809 24.8319 35.6244V26.3274C24.8319 26.1396 24.9899 26.014 25.1483 26.014H27.3656Z"/><path d="M109.463 26.0455C109.653 26.0455 109.78 26.2016 109.78 26.358V27.9865C109.78 28.1741 109.621 28.299 109.463 28.299H105.726V35.6244C105.726 35.8122 105.567 35.9378 105.409 35.9378H103.223C103.033 35.9376 102.907 35.7808 102.907 35.6244V28.299H99.1697C98.9798 28.299 98.8526 28.1429 98.8524 27.9865V26.358C98.8526 26.1704 99.0114 26.0455 99.1697 26.0455H109.463Z"/><path d="M57.4554 26.014C57.6454 26.014 57.7718 26.1709 57.7718 26.3274V27.8298C57.7717 28.0175 57.6137 28.1423 57.4554 28.1423H52.1026V29.896H57.2019C57.3918 29.896 57.5182 30.0521 57.5183 30.2085V31.7118C57.5181 31.8994 57.3602 32.0243 57.2019 32.0243H52.1026V33.7771H57.4554C57.6454 33.7771 57.7717 33.934 57.7718 34.0905V35.5929C57.7718 35.7807 57.6137 35.9063 57.4554 35.9063H49.5999C49.4101 35.9061 49.2835 35.7493 49.2835 35.5929V26.3274C49.2835 26.1397 49.4417 26.0141 49.5999 26.014H57.4554Z"/><path d="M130.526 26.014C131.603 26.014 132.775 26.0144 133.82 26.3274C134.865 26.6404 134.707 26.6716 135.119 26.9534C135.531 27.235 135.847 27.4542 135.53 27.8298C135.34 28.0491 134.517 28.7062 134.327 28.8313C134.137 28.9564 133.915 28.9879 133.662 28.7692C133.409 28.5502 133.219 28.4247 133.06 28.3621C132.585 28.1429 131.857 28.0802 131.318 28.0802C130.4 28.0802 129.006 27.924 128.658 28.644C128.436 29.0508 128.753 29.4571 129.165 29.551C129.798 29.7388 130.716 29.6762 131.54 29.6762C132.743 29.6762 134.105 29.7704 135.055 30.5841C136.101 31.4919 136.259 32.713 135.626 33.9338C134.993 35.1547 135.499 34.1842 135.404 34.3094C134.865 35.092 134.01 35.5305 133.092 35.7496C132.52 35.8748 128.847 36.1252 127.042 35.374C125.237 34.6229 126.218 34.9669 125.871 34.6543C125.712 34.5291 125.522 34.3724 125.553 34.122C125.553 33.9968 125.649 33.871 125.744 33.7771C125.841 33.6814 126.852 32.7441 127.042 32.6503V32.6818C127.169 32.6192 127.296 32.5878 127.422 32.6503C127.612 32.7442 127.771 32.9322 127.961 33.0574C128.405 33.4017 129.007 33.5271 129.672 33.5897C130.337 33.6523 131.603 33.6523 132.173 33.5897C132.585 33.5584 133.06 33.402 133.25 32.9952C133.44 32.5883 133.187 32.1187 132.775 31.9621C132.363 31.8056 131.667 31.8369 131.223 31.8369C130.653 31.8369 130.083 31.8365 129.513 31.7739C128.563 31.7113 127.549 31.5236 126.789 30.8975C126.092 30.2716 125.807 29.708 125.934 28.7692C126.06 27.8301 126.662 27.078 127.485 26.6084C128.404 26.0763 129.481 26.0453 130.526 26.014Z"/><path d="M10.5788 0.0306608C16.4381 0.0306923 15.9631 1.06435 17.7368 2.81738C17.9584 3.03645 17.9584 3.25542 17.7368 3.53706L15.7729 5.54108C15.5829 5.75997 15.3293 5.75972 15.1393 5.60326C13.9041 4.60158 12.4468 3.97568 10.6098 3.97568C6.9993 3.97586 4.27523 6.6364 4.27514 10.2049C4.27514 13.7737 6.99976 16.4035 10.8323 16.4035C14.6643 16.4034 15.9309 14.4314 16.0893 12.2089H10.8323C10.5789 12.2089 10.3883 12.0521 10.3883 11.7703V9.17183C10.3884 8.9215 10.5789 8.73406 10.8323 8.73406H19.7007C19.9539 8.73412 20.1437 8.89028 20.1438 9.17183V11.0191C20.1437 16.1843 16.5965 20.3476 10.6736 20.3477C4.75068 20.3477 0 15.965 0 10.2049C9.57897e-05 4.44495 4.71926 0.0306608 10.5788 0.0306608Z"/><path d="M32.0847 0C32.3064 0 32.5604 0.124949 32.6554 0.344082L39.528 19.8469C39.6547 20.1286 39.4646 20.3477 39.1479 20.3477H35.7271C35.5056 20.3476 35.316 20.2537 35.221 20.0036L34.2072 16.998H26.4474L25.4336 20.0036C25.3386 20.254 25.1801 20.3477 24.9267 20.3477H21.443C21.1263 20.3477 20.9672 20.1599 21.0938 19.8469L27.9673 0.344082C28.0623 0.125061 28.2839 0.00011423 28.5372 0H32.0847ZM27.7139 13.3042H33.0347L30.3743 5.22766L27.7139 13.3042Z"/><path d="M53.2113 0C53.4644 0.000116989 53.6542 0.187548 53.6544 0.437768V3.25515C53.6544 3.50551 53.4645 3.69365 53.2113 3.69377H48.3335V19.9099C48.3333 20.1602 48.1428 20.3477 47.8895 20.3477H44.5644C44.3112 20.3477 44.1206 20.1602 44.1204 19.9099V3.69377H39.2117C38.9583 3.69377 38.7677 3.50559 38.7677 3.25515V0.437768C38.7678 0.18747 38.9584 0 39.2117 0H53.2113Z"/><path d="M69.523 0C69.7763 0 69.966 0.18747 69.9661 0.437768V3.25515C69.9661 3.50559 69.7764 3.69377 69.523 3.69377H61.2883V8.20176H69.1428C69.3961 8.20176 69.5866 8.38926 69.5868 8.63952V11.4569C69.5868 11.7073 69.3962 11.8955 69.1428 11.8955H61.2883V16.6539H69.523C69.7764 16.6539 69.9661 16.8421 69.9661 17.0925V19.9099C69.966 20.1602 69.7763 20.3477 69.523 20.3477H57.5192C57.2659 20.3477 57.0754 20.1602 57.0752 19.9099V0.437768C57.0753 0.18747 57.2659 0 57.5192 0H69.523Z"/><path d="M76.5233 0C76.7449 0.000106958 76.9976 0.0938564 77.0293 0.344082L81.0518 14.6814L85.4865 0.344082C85.5815 0.0936778 85.7084 0 85.9934 0H89.1926C89.4458 8.63756e-05 89.6037 0.093885 89.6987 0.344082L94.1333 14.6814L98.1559 0.344082C98.2192 0.093675 98.4094 0 98.6628 0H102.115C102.432 0.000154746 102.559 0.187875 102.464 0.500793L96.5722 20.0036C96.5088 20.2226 96.2872 20.3476 96.0023 20.3477H92.5178C92.2645 20.3476 92.0113 20.2226 91.9479 20.0036L87.609 5.22766L83.2373 20.0036C83.1738 20.2226 82.9524 20.3477 82.6674 20.3477H79.1837C78.9303 20.3477 78.6763 20.2227 78.613 20.0036L72.7223 0.500793C72.6272 0.219051 72.7221 0 73.0705 0H76.5233Z"/><path d="M112.061 0C112.282 0 112.535 0.125045 112.63 0.344082L119.504 19.8469C119.631 20.1286 119.441 20.3477 119.124 20.3477H115.703C115.481 20.3476 115.291 20.254 115.196 20.0036L114.183 16.998H106.423L105.41 20.0036C105.315 20.254 105.156 20.3476 104.903 20.3477H101.418C101.102 20.3475 100.943 20.1598 101.07 19.8469L107.943 0.344082C108.038 0.125045 108.26 4.32461e-05 108.513 0H112.061ZM107.69 13.3042H113.011L110.35 5.22766L107.69 13.3042Z"/><path d="M121.056 0C121.277 0 121.468 0.0940807 121.595 0.281909L126.599 8.13873L131.572 0.281909C131.698 0.0940807 131.857 0 132.11 0H135.594C135.943 2.79459e-05 136.07 0.187979 135.88 0.532305H135.848L128.69 11.9892V19.9099C128.689 20.1602 128.499 20.3477 128.246 20.3477H124.92C124.667 20.3475 124.477 20.16 124.477 19.9099V11.9586L117.287 0.532305C117.097 0.219258 117.224 0 117.572 0H121.056Z"/></symbol>
+  </defs>
+</svg>
+
+<header class="top"><div class="wrap">
+  <a class="brand" href="#board" aria-label="Gateway Fleets">
+    <svg class="gi" aria-hidden="true"><use href="#gf-icon"/></svg>
+    <svg class="gw" role="img" aria-label="Gateway Fleets" viewBox="0 0 136 36"><use href="#gf-word"/></svg>
+  </a>
+  <span class="ttl">Incentives Board</span>
+  <nav aria-label="Views">
+    <button data-view="board" aria-current="page">Live board</button>
+    <button data-view="schedule">Schedule</button>
+    <button data-view="map">Map</button>
+    <button data-view="markets">Markets</button>
+    <button data-view="tracker">Tracker</button>
+    <button data-view="scorecard">Scorecard</button>
+    <button data-view="changes">Latest changes</button>
+    <button data-view="about">About</button>
+  </nav>
+  <span class="asof"><i class="live"></i><span id="asof">Refreshed Dec 8, 2026</span></span>
+  <button class="theme" id="theme" type="button" aria-label="Change theme">Theme: auto</button>
+</div></header>
+
+<div class="ticker" role="region" aria-label="Upcoming deadlines">
+  <button type="button" class="tk-label" data-view="schedule" title="Open the Schedule" style="border:0;cursor:pointer">Closing soon</button>
+  <div class="tk-view"><div class="tk-track" id="tk"></div></div>
+</div>
+
+<main class="wrap">
+  <div id="loading" class="loading">Loading programs…</div>
+  <div id="stale" class="stale" hidden></div>
+
+  <section class="view" id="v-board" hidden>
+    <div class="kpis" id="kpis"></div>
+    <div class="board">
+      <div>
+        <div class="card filters" id="filters">
+          <div class="f full"><label for="q">Search programs, agencies, places</label><input id="q" type="search" placeholder="Try: WAIRE, make-ready, Oncor, Class 8"></div>
+          <div class="f"><label for="region">Region</label><select id="region"></select></div>
+          <div class="f"><label for="market">Market</label><select id="market"></select></div>
+          <div class="f"><label for="layer">Source type</label><select id="layer"></select></div>
+          <div class="f"><label for="pays">Pays for</label><select id="pays"></select></div>
+          <div class="f"><label for="fit">Class fit</label><select id="fit"></select></div>
+          <div class="f"><label for="sort">Sort</label><select id="sort"></select></div>
+          <div class="f full"><label id="lvl">Source level</label><div class="seg" id="lvlseg" role="group" aria-labelledby="lvl"><button type="button" data-lvl="" aria-pressed="true">All</button><button type="button" data-lvl="fed" aria-pressed="false">Federal</button><button type="button" data-lvl="state" aria-pressed="false">State</button><button type="button" data-lvl="local" aria-pressed="false">Local and utility</button></div></div>
+          <div class="f full"><label id="stl">Status</label><div class="chips" id="chips" role="group" aria-labelledby="stl"></div></div>
+        </div>
+        <div class="bar">
+          <span id="count"></span>
+          <span style="display:flex;gap:16px;flex-wrap:wrap">
+            <label><input type="checkbox" id="ver"> Verified only</label>
+            <label><input type="checkbox" id="nat" checked> Include national programs</label>
+            <label id="hid-w" hidden><input type="checkbox" id="hid"> <span id="hid-t">Show hidden</span></label>
+            <button class="linkbtn" id="clear" type="button">Clear filters</button>
+          </span>
+        </div>
+        <div class="card">
+          <div class="thead" aria-hidden="true"><span>Status</span><span>Program</span><span>Where</span><span>Key date</span><span>Amount</span><span>Class</span><span></span></div>
+          <div id="list"></div>
+        </div>
+        <div id="alt" style="margin-top:14px"></div>
+      </div>
+      <aside class="rail">
+        <div class="card"><h3>Recently changed <button class="linkbtn" data-view="changes" type="button">See all</button></h3><div id="recent"></div></div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="view" id="v-schedule" hidden>
+    <div class="sch-head"><h2>Schedule</h2><p>When programs open, close, and end. Click a month or a day to see what is due, or switch to the list for everything coming up.</p></div>
+    <div class="sch-tiles" id="sch-tiles"></div>
+    <div class="card sch-ctl">
+      <div class="sch-row">
+        <div class="seg" id="sch-viewseg" role="group" aria-label="Schedule view"><button type="button" data-sv="cal" aria-pressed="true">Calendar</button><button type="button" data-sv="list" aria-pressed="false">Upcoming list</button></div>
+        <input type="search" id="sch-q" placeholder="Search programs, agencies, places" aria-label="Search the schedule">
+        <select id="sch-state" aria-label="Place"></select>
+        <div class="seg" id="sch-lvlseg" role="group" aria-label="Source level"><button type="button" data-slvl="" aria-pressed="true">All</button><button type="button" data-slvl="fed" aria-pressed="false">Federal</button><button type="button" data-slvl="state" aria-pressed="false">State</button><button type="button" data-slvl="local" aria-pressed="false">Local and utility</button></div>
+      </div>
+      <div class="sch-row">
+        <div class="sch-ty" id="sch-ty" role="group" aria-label="Date types"></div>
+        <label id="sch-past-w" hidden><input type="checkbox" id="sch-past"> Show past dates</label>
+        <label><input type="checkbox" id="sch-alt"> Include hydrogen and natural gas</label>
+        <span style="flex:1"></span>
+        <button type="button" class="linkbtn" id="sch-clear">Clear filters</button>
+        <button type="button" class="seg-btn" id="sch-ics" style="border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:6px 14px;font-weight:600">Add to my calendar (.ics)</button>
+      </div>
+    </div>
+    <div class="sch-nav" id="sch-calnav"><button type="button" class="ic" data-snav="prev" aria-label="Previous month">&lsaquo;</button><h3 id="sch-month"></h3><button type="button" class="ic" data-snav="next" aria-label="Next month">&rsaquo;</button><button type="button" class="ic" data-snav="today">Today</button></div>
+    <div id="sch-strip"></div>
+    <div id="sch-main" class="sch-main"></div>
+    <div class="card sch-foot" id="sch-foot"></div>
+  </section>
+
+  <section class="view" id="v-map" hidden>
+    <h2>Map</h2>
+    <p class="sub">Search for a place, zoom to a site, or click the map to drop a pin. The panel lists the federal, state, and local or utility programs that could apply there, closed ones included.</p>
+    <div class="mp">
+      <div class="card mp-map">
+        <div class="mp-bar">
+          <label class="mp-sl">Search <span class="mp-sfw"><input id="mp-jump" type="search" placeholder="City, market, state, or site" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="mp-res" aria-label="Search the map"><span class="trk-res" id="mp-res" role="listbox" hidden></span></span></label>
+          <label>Local radius <select id="mp-rad"></select></label>
+          <span class="seg" id="mp-lvl" role="group" aria-label="Show programs from"><button type="button" data-mlvl="" aria-pressed="true">All</button><button type="button" data-mlvl="fed" aria-pressed="false">Federal</button><button type="button" data-mlvl="state" aria-pressed="false">State</button><button type="button" data-mlvl="local" aria-pressed="false">Local and utility</button></span>
+          <label><input type="checkbox" id="mp-live"> Open or rolling only</label>
+          <label><input type="checkbox" id="mp-pins" checked> FedEx location pins</label>
+          <label><input type="checkbox" id="mp-ops" checked> Gateway sites</label>
+        </div>
+        <div class="mp-stage" id="mp-stage">
+          <svg id="mp-svg" role="img" aria-label="Map of the lower 48 states. Click to drop a pin, or use the search box."></svg>
+          <div class="mp-ctl"><button type="button" id="mp-in" aria-label="Zoom in">+</button><button type="button" id="mp-out" aria-label="Zoom out">&minus;</button><button type="button" class="w" id="mp-reset">Reset</button><button type="button" class="w" id="mp-sat" title="Open satellite imagery of this spot in a new tab">Satellite</button></div>
+          <div class="mp-scale" id="mp-scale"></div>
+          <div class="mp-msg" id="mp-msg"></div>
+        </div>
+        <div class="mp-legend">
+          <span><i style="background:color-mix(in srgb,var(--blue) 20%,var(--surface))"></i>State with an original FedEx market (full pass)</span>
+          <span><i style="background:color-mix(in srgb,var(--blue) 8%,var(--surface))"></i>Other states (current programs only)</span>
+          <span><i class="c" style="background:var(--s-open)"></i>FedEx location with a local or utility program open or rolling</span>
+          <span><i class="c" style="background:var(--s-unclear)"></i>None found open (state and federal still apply)</span>
+          <span>Bigger dot = more FedEx Ground facilities</span>
+          <span><i class="c" style="background:var(--blue)"></i>Site reference</span>
+          <span><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8.4" fill="var(--surface)" stroke="#2491EB" stroke-width="1.2"/><use href="#gf-icon-blue" x="3" y="3" width="12" height="12"/></svg>Gateway operating site</span>
+          <span><svg width="14" height="14" viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0 -9L2.6 -3.4L8.6 -2.8L4.2 1.3L5.3 7.3L0 4.4L-5.3 7.3L-4.2 1.3L-8.6 -2.8L-2.6 -3.4Z" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="3 2"/></svg>Gateway planned site</span>
+        </div>
+      </div>
+      <aside class="card mp-panel" id="mp-panel" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <section class="view" id="v-markets" hidden>
+    <h2>Markets</h2>
+    <p class="sub">Pick a state to see its state, utility, local, and pass-through programs, then pick a FedEx location inside it to narrow the list. The number on each tile is how many programs are open or rolling. National programs are the first tile.</p>
+    <div id="mk"></div>
+  </section>
+
+  <section class="view" id="v-tracker" hidden>
+    <h2>Application tracker</h2>
+    <p class="sub">Add a program, then move it through the steps as you go. Everyone with access to this board sees the same stages, owners, next steps, and notes. Changes save as you make them.</p>
+    <div class="trk-add card">
+      <div class="trk-find"><input id="trk-pick" placeholder="Search a program, agency, or place to start tracking" aria-label="Program to track" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="trk-res"><div class="trk-res" id="trk-res" role="listbox" hidden></div></div>
+      <button type="button" class="trk-btn" id="trk-addbtn">Track it</button>
+      <label class="trk-mine"><input type="checkbox" id="trk-mine"> Mine only</label>
+    </div>
+    <div id="trk-sum" class="trk-sum"></div>
+    <div id="trk-msg" class="trk-err" hidden></div>
+    <div id="trk"></div>
+  </section>
+
+  <section class="view" id="v-scorecard" hidden>
+    <h2>Likelihood of winning each grant</h2>
+    <p class="sub">For each program, estimate how likely we are to win the grant if we apply. Answer each question from 1 (unlikely) to 5 (very likely). The answers combine into a likelihood from 0 to 100 percent: High is 70 or more, Medium is 40 to 69, and Low is under 40. These are your team&#39;s own estimates. Everyone with access sees the same scores, and changes save as you make them.</p>
+    <div class="trk-add card">
+      <div class="trk-find"><input id="sc-pick" placeholder="Search a program, agency, or place to score" aria-label="Program to score" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sc-res"><div class="trk-res" id="sc-res" role="listbox" hidden></div></div>
+      <button type="button" class="trk-btn" id="sc-addbtn">Add to scorecard</button>
+      <button type="button" class="tk-end" id="sc-addtr">Add everything in the tracker</button>
+    </div>
+    <details class="card sc-cfg" id="sc-cfgd"><summary>Questions and weights</summary><div id="sc-cfg"></div></details>
+    <div id="sc-sum" class="trk-sum"></div>
+    <div id="sc-msg" class="trk-err" hidden></div>
+    <div id="sc"></div>
+  </section>
+
+  <section class="view" id="v-changes" hidden>
+    <h2>Latest changes</h2>
+    <p class="sub">What moved in the latest refresh compared with the one before it.</p>
+    <div id="chg"></div>
+  </section>
+
+  <section class="view" id="v-about" hidden>
+    <h2>About this board</h2>
+    <p class="sub">A working tracker of grants, rebates, utility programs, and incentives that can reach truck charging and ZEV fleets.</p>
+    <div class="about" id="about"></div>
+  </section>
+</main>
+
+<script>
+(function(){
+'use strict';
+var REFRESHED=new Date(2026,11,8);
+var STATUSES=['Open','Rolling','Recurring','Upcoming','Unclear','Closed','Ended'];
+var LAYERS={'National or federal':'Federal','State':'State','Local or regional':'Local','Federal pass-through':'Pass-through','Utility make-ready or rebate':'Utility rebate','Utility EV rate or demand relief':'Utility rate'};
+var REG=[
+ ['West',[['Los Angeles','CA'],['Inland Empire','CA'],['San Diego','CA'],['Orange County','CA'],['Seattle','WA'],['Portland','OR'],['Phoenix','AZ'],['Denver','CO']]],
+ ['Texas and Gulf',[['Houston','TX'],['Dallas-Fort Worth','TX'],['Laredo','TX'],['San Antonio','TX'],['El Paso','TX'],['New Orleans','LA']]],
+ ['Midwest',[['Chicago','IL'],['Indianapolis','IN'],['Fort Wayne','IN'],['Detroit','MI'],['Grand Rapids','MI'],['Cincinnati','OH'],['Columbus','OH'],['Cleveland','OH'],['Minneapolis','MN'],['Milwaukee','WI'],['Saint Louis','MO'],['Kansas City','MO'],['Omaha','NE'],['Louisville','KY']]],
+ ['Northeast and Mid-Atlantic',[['Philadelphia','PA'],['Pittsburgh','PA'],['Lakewood-New Brunswick','NJ'],['Northern New Jersey','NJ'],['New York','NY'],['Buffalo','NY'],['Boston','MA'],['Baltimore','MD'],['Washington','DC'],['Norfolk','VA']]],
+ ['Southeast',[['Atlanta','GA'],['Savannah','GA'],['Jacksonville','FL'],['Tampa','FL'],['Miami','FL'],['Birmingham','AL'],['Charleston','SC'],['Charlotte','NC'],['Greensboro','NC'],['Nashville','TN'],['Memphis','TN'],['Knoxville','TN']]],
+ ['Other states',[['Alaska','AK'],['Arkansas','AR'],['Connecticut','CT'],['Delaware','DE'],['Hawaii','HI'],['Idaho','ID'],['Iowa','IA'],['Kansas','KS'],['Maine','ME'],['Mississippi','MS'],['Montana','MT'],['Nevada','NV'],['New Hampshire','NH'],['New Mexico','NM'],['North Dakota','ND'],['Oklahoma','OK'],['Rhode Island','RI'],['South Dakota','SD'],['Utah','UT'],['Vermont','VT'],['West Virginia','WV'],['Wyoming','WY']]]
+];
+var REG0=REG.map(function(g){return [g[0],g[1].slice()]});
+var REG2=[["Anchorage","AK","Other states"],["Fairbanks","AK","Other states"],["Juneau","AK","Other states"],["Ketchikan, AK","AK","Other states"],["Kodiak, AK","AK","Other states"],["Sitka, AK","AK","Other states"],["Soldotna, AK","AK","Other states"],["Dothan","AL","Southeast"],["Eastaboga, AL","AL","Southeast"],["Evergreen, AL","AL","Southeast"],["Huntsville","AL","Southeast"],["Mobile","AL","Southeast"],["Montgomery","AL","Southeast"],["Tuscaloosa","AL","Southeast"],["El Dorado, AR","AR","Other states"],["Fort Smith","AR","Other states"],["Harrison, AR","AR","Other states"],["Hot Springs National Park, AR","AR","Other states"],["Jonesboro","AR","Other states"],["Little Rock","AR","Other states"],["Northwest Arkansas","AR","Other states"],["Texarkana, AR","AR","Other states"],["Flagstaff","AZ","West"],["Golden Valley, AZ","AZ","West"],["Lake Havasu City, AZ","AZ","West"],["Prescott","AZ","West"],["Safford, AZ","AZ","West"],["Show Low, AZ","AZ","West"],["Sierra Vista, AZ","AZ","West"],["Tucson","AZ","West"],["Yuma","AZ","West"],["Antelope Valley","CA","West"],["Arcata, CA","CA","West"],["Avalon, CA","CA","West"],["Bakersfield","CA","West"],["Bishop, CA","CA","West"],["Chico","CA","West"],["Fresno","CA","West"],["Palm Springs","CA","West"],["Redding","CA","West"],["Sacramento","CA","West"],["San Francisco Bay Area","CA","West"],["Santa Maria","CA","West"],["Santa Rosa","CA","West"],["Stockton-Modesto","CA","West"],["Ukiah, CA","CA","West"],["Ventura","CA","West"],["Watsonville, CA","CA","West"],["Alamosa, CO","CO","West"],["Buena Vista, CO","CO","West"],["Colorado Springs","CO","West"],["Fort Morgan, CO","CO","West"],["Glenwood Springs, CO","CO","West"],["Grand Junction","CO","West"],["Gunnison, CO","CO","West"],["Gypsum, CO","CO","West"],["Kremmling, CO","CO","West"],["Montrose, CO","CO","West"],["Pueblo","CO","West"],["Bridgeport","CT","Other states"],["Hartford","CT","Other states"],["Willington, CT","CT","Other states"],["Dover","DE","Other states"],["Seaford, DE","DE","Other states"],["Wilmington","DE","Other states"],["Big Pine Key, FL","FL","Southeast"],["Defuniak Springs, FL","FL","Southeast"],["Fort Myers","FL","Southeast"],["Key Largo, FL","FL","Southeast"],["Key West, FL","FL","Southeast"],["Ocala","FL","Southeast"],["Orlando","FL","Southeast"],["Panama City","FL","Southeast"],["Tallahassee","FL","Southeast"],["West Palm Beach","FL","Southeast"],["Albany (GA)","GA","Southeast"],["Athens","GA","Southeast"],["Augusta","GA","Southeast"],["Columbus (GA)","GA","Southeast"],["Macon","GA","Southeast"],["Statesboro, GA","GA","Southeast"],["Waycross, GA","GA","Southeast"],["Hilo, HI","HI","Other states"],["Honolulu","HI","Other states"],["Kailua Kona, HI","HI","Other states"],["Lihue, HI","HI","Other states"],["Wailuku, HI","HI","Other states"],["Cedar Rapids","IA","Other states"],["Des Moines","IA","Other states"],["Dubuque","IA","Other states"],["Fort Dodge, IA","IA","Other states"],["Mason City, IA","IA","Other states"],["Ottumwa, IA","IA","Other states"],["Sioux City","IA","Other states"],["Spirit Lake, IA","IA","Other states"],["Waterloo","IA","Other states"],["Boise","ID","Other states"],["Idaho Falls","ID","Other states"],["Lewiston, ID","ID","Other states"],["McCall, ID","ID","Other states"],["Pocatello","ID","Other states"],["Ponderay, ID","ID","Other states"],["Twin Falls","ID","Other states"],["Champaign","IL","Midwest"],["Effingham, IL","IL","Midwest"],["Peoria","IL","Midwest"],["Quad Cities","IL","Midwest"],["Quincy, IL","IL","Midwest"],["Rockford","IL","Midwest"],["Springfield (IL)","IL","Midwest"],["West Frankfort, IL","IL","Midwest"],["Evansville","IN","Midwest"],["Kokomo, IN","IN","Midwest"],["Lafayette (IN)","IN","Midwest"],["South Bend","IN","Midwest"],["Terre Haute","IN","Midwest"],["Colby, KS","KS","Other states"],["Dodge City, KS","KS","Other states"],["Hays, KS","KS","Other states"],["Independence, KS","KS","Other states"],["Salina","KS","Other states"],["Topeka","KS","Other states"],["Wichita","KS","Other states"],["Bowling Green","KY","Midwest"],["Chavies, KY","KY","Midwest"],["Lexington","KY","Midwest"],["London, KY","KY","Midwest"],["Paducah","KY","Midwest"],["Alexandria","LA","Texas and Gulf"],["Baton Rouge","LA","Texas and Gulf"],["Lafayette (LA)","LA","Texas and Gulf"],["Lake Charles","LA","Texas and Gulf"],["Monroe","LA","Texas and Gulf"],["Shreveport-Bossier","LA","Texas and Gulf"],["Edgartown, MA","MA","Northeast and Mid-Atlantic"],["Nantucket, MA","MA","Northeast and Mid-Atlantic"],["Springfield (MA)","MA","Northeast and Mid-Atlantic"],["Worcester","MA","Northeast and Mid-Atlantic"],["Cumberland, MD","MD","Northeast and Mid-Atlantic"],["Hagerstown","MD","Northeast and Mid-Atlantic"],["Bangor","ME","Other states"],["Houlton, ME","ME","Other states"],["Lewiston-Auburn","ME","Other states"],["Portland (ME)","ME","Other states"],["Cadillac, MI","MI","Midwest"],["Escanaba, MI","MI","Midwest"],["Gaylord, MI","MI","Midwest"],["Kalamazoo","MI","Midwest"],["Lansing","MI","Midwest"],["Saginaw","MI","Midwest"],["Bemidji, MN","MN","Midwest"],["Brainerd, MN","MN","Midwest"],["Mankato","MN","Midwest"],["Rochester (MN)","MN","Midwest"],["Saint Cloud","MN","Midwest"],["Willmar, MN","MN","Midwest"],["Brookfield, MO","MO","Midwest"],["Columbia (MO)","MO","Midwest"],["Joplin","MO","Midwest"],["Rolla, MO","MO","Midwest"],["Saint Joseph","MO","Midwest"],["Sikeston, MO","MO","Midwest"],["Springfield (MO)","MO","Midwest"],["Columbus, MS","MS","Other states"],["Gulfport","MS","Other states"],["Hattiesburg","MS","Other states"],["Jackson (MS)","MS","Other states"],["Leland, MS","MS","Other states"],["McComb, MS","MS","Other states"],["Meridian","MS","Other states"],["Tupelo","MS","Other states"],["Billings","MT","Other states"],["Bozeman","MT","Other states"],["Butte, MT","MT","Other states"],["Glasgow, MT","MT","Other states"],["Great Falls","MT","Other states"],["Helena","MT","Other states"],["Kalispell","MT","Other states"],["Libby, MT","MT","Other states"],["Miles City, MT","MT","Other states"],["Missoula","MT","Other states"],["Asheville","NC","Southeast"],["Bryson City, NC","NC","Southeast"],["Fayetteville","NC","Southeast"],["Greenville (NC)","NC","Southeast"],["Hertford, NC","NC","Southeast"],["Hickory","NC","Southeast"],["Raleigh-Durham","NC","Southeast"],["Wilmington (NC)","NC","Southeast"],["Bismarck","ND","Other states"],["Dickinson, ND","ND","Other states"],["Fargo","ND","Other states"],["Grand Forks","ND","Other states"],["Minot","ND","Other states"],["Williston, ND","ND","Other states"],["Grand Island","NE","Midwest"],["Lincoln","NE","Midwest"],["Norfolk, NE","NE","Midwest"],["North Platte, NE","NE","Midwest"],["Scottsbluff, NE","NE","Midwest"],["Littleton, NH","NH","Other states"],["Manchester","NH","Other states"],["West Chesterfield, NH","NH","Other states"],["West Lebanon, NH","NH","Other states"],["Trenton","NJ","Northeast and Mid-Atlantic"],["Albuquerque","NM","Other states"],["Aztec, NM","NM","Other states"],["Carlsbad, NM","NM","Other states"],["Roswell, NM","NM","Other states"],["Santa Fe","NM","Other states"],["Elko, NV","NV","Other states"],["Las Vegas","NV","Other states"],["Reno","NV","Other states"],["West Wendover, NV","NV","Other states"],["Winnemucca, NV","NV","Other states"],["Albany","NY","Northeast and Mid-Atlantic"],["Binghamton","NY","Northeast and Mid-Atlantic"],["Horseheads, NY","NY","Northeast and Mid-Atlantic"],["Hudson Valley","NY","Northeast and Mid-Atlantic"],["Plattsburgh, NY","NY","Northeast and Mid-Atlantic"],["Rochester (NY)","NY","Northeast and Mid-Atlantic"],["Syracuse","NY","Northeast and Mid-Atlantic"],["Utica","NY","Northeast and Mid-Atlantic"],["Watertown, NY","NY","Northeast and Mid-Atlantic"],["Akron-Canton","OH","Midwest"],["Cambridge, OH","OH","Midwest"],["Chillicothe, OH","OH","Midwest"],["Dayton","OH","Midwest"],["Mansfield, OH","OH","Midwest"],["South Point, OH","OH","Midwest"],["Toledo","OH","Midwest"],["Youngstown","OH","Midwest"],["Enid, OK","OK","Other states"],["McAlester, OK","OK","Other states"],["Oklahoma City","OK","Other states"],["Tulsa","OK","Other states"],["Weatherford, OK","OK","Other states"],["Bend","OR","West"],["Brookings, OR","OR","West"],["Coos Bay, OR","OR","West"],["Eugene","OR","West"],["Hines, OR","OR","West"],["Klamath Falls","OR","West"],["La Grande, OR","OR","West"],["Lakeview, OR","OR","West"],["Lincoln City, OR","OR","West"],["Medford","OR","West"],["Salem","OR","West"],["The Dalles, OR","OR","West"],["Altoona","PA","Northeast and Mid-Atlantic"],["Auburn, PA","PA","Northeast and Mid-Atlantic"],["Du Bois, PA","PA","Northeast and Mid-Atlantic"],["Erie","PA","Northeast and Mid-Atlantic"],["Franklin, PA","PA","Northeast and Mid-Atlantic"],["Harrisburg","PA","Northeast and Mid-Atlantic"],["Lehigh Valley","PA","Northeast and Mid-Atlantic"],["Muncy, PA","PA","Northeast and Mid-Atlantic"],["Reading, PA","PA","Northeast and Mid-Atlantic"],["Scranton-Wilkes-Barre","PA","Northeast and Mid-Atlantic"],["Providence","RI","Other states"],["Columbia (SC)","SC","Southeast"],["Florence","SC","Southeast"],["Greenville-Spartanburg","SC","Southeast"],["Pierre, SD","SD","Other states"],["Rapid City","SD","Other states"],["Sioux Falls","SD","Other states"],["Watertown, SD","SD","Other states"],["Chattanooga","TN","Southeast"],["Cookeville, TN","TN","Southeast"],["Ethridge, TN","TN","Southeast"],["Humboldt, TN","TN","Southeast"],["Tri-Cities (TN)","TN","Southeast"],["Abilene","TX","Texas and Gulf"],["Amarillo","TX","Texas and Gulf"],["Austin","TX","Texas and Gulf"],["Beaumont","TX","Texas and Gulf"],["College Station","TX","Texas and Gulf"],["Corpus Christi","TX","Texas and Gulf"],["Fort Stockton, TX","TX","Texas and Gulf"],["Lubbock","TX","Texas and Gulf"],["Lufkin, TX","TX","Texas and Gulf"],["Midland-Odessa","TX","Texas and Gulf"],["Rio Grande Valley","TX","Texas and Gulf"],["San Angelo, TX","TX","Texas and Gulf"],["Sherman, TX","TX","Texas and Gulf"],["Tyler","TX","Texas and Gulf"],["Uvalde, TX","TX","Texas and Gulf"],["Victoria, TX","TX","Texas and Gulf"],["Waco","TX","Texas and Gulf"],["Wichita Falls","TX","Texas and Gulf"],["Logan","UT","Other states"],["Salina, UT","UT","Other states"],["Salt Lake City","UT","Other states"],["St. George","UT","Other states"],["Vernal, UT","UT","Other states"],["Emporia, VA","VA","Northeast and Mid-Atlantic"],["Richmond","VA","Northeast and Mid-Atlantic"],["Roanoke","VA","Northeast and Mid-Atlantic"],["Staunton, VA","VA","Northeast and Mid-Atlantic"],["Winchester","VA","Northeast and Mid-Atlantic"],["Burlington","VT","Other states"],["Burlington, WA","WA","West"],["Friday Harbor, WA","WA","West"],["Moses Lake, WA","WA","West"],["Omak, WA","WA","West"],["Port Angeles, WA","WA","West"],["Spokane","WA","West"],["Tri-Cities (WA)","WA","West"],["Wenatchee","WA","West"],["Yakima","WA","West"],["Eagle River, WI","WI","Midwest"],["Eau Claire","WI","Midwest"],["Green Bay","WI","Midwest"],["La Crosse","WI","Midwest"],["Madison","WI","Midwest"],["Mosinee, WI","WI","Midwest"],["Oshkosh-Fox Valley","WI","Midwest"],["Superior, WI","WI","Midwest"],["Beaver, WV","WV","Other states"],["Charleston (WV)","WV","Other states"],["Clarksburg","WV","Other states"],["Martinsburg","WV","Other states"],["Morgantown","WV","Other states"],["Casper","WY","Other states"],["Cheyenne","WY","Other states"],["Cody, WY","WY","Other states"],["Evanston, WY","WY","Other states"],["Gillette, WY","WY","Other states"],["Riverton, WY","WY","Other states"],["Rock Springs, WY","WY","Other states"],["Sheridan, WY","WY","Other states"]];
+REG2.forEach(function(m){var g=REG.filter(function(x){return x[0]===m[2]})[0];g[1].push([m[0],m[1]])});
+var PAYS=['vehicle','charger','make-ready or construction','storage or solar','rate or demand relief','financing or tax'];
+var data=[],ALL=[],ALT=[],byId={},open={};var HID={},FOV={},HV={open:0},openAlt=false;
+var LVL={'National or federal':'fed','State':'state'};
+function lvlOf(r){return LVL[r.layer]||'local'}
+var F={level:'',q:'',region:'',market:'',layer:'',pays:'',fit:'',sort:'status',status:{},ver:false,nat:true,hid:false};
+var $=function(s,r){return (r||document).querySelector(s)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function today(){var n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())}
+function pd(s){var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2])}
+function days(rec){return Math.round((pd(rec.deadline)-today())/864e5)}
+var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fmt(d){return MON[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear()}
+function cd(rec){var n=days(rec);var t=n===0?'Today':n===1?'Tomorrow':'In '+n+' days';return '<span class="cd'+(n<=7?' soon':'')+'">'+t+'</span>'}
+function pill(s){return '<span class="pill st-'+s+'">'+s+'</span>'}
+function fitHtml(r){var f=r.fit,six=f==='Both'||f==='Class 6 only',eight=f==='Both'||f==='Class 8 only';
+  var t=f==='Not captured'?'Class coverage not captured in this pass':f==='Not stated'?'Page does not state class coverage':f==='Other classes only'?'Covers other classes only':f;
+  return '<span class="fit" title="'+esc(t)+'"><span class="'+(six?'on':'')+'">6</span><span class="'+(eight?'on':'')+'">8</span></span>'}
+function where(r){var m=r.markets;if(m.length===1&&m[0]==='All markets')return 'All markets';if(m.length>6)return m.length+' markets';return m.length>3?m.slice(0,3).join(', ')+' +'+(m.length-3):m.join(', ')}
+function shortAmt(a){if(!a)return 'Not stated';return /^(amounts? )?(was |were )?not (stated|confirmed|listed|shown|found)|^no amount/i.test(a)?'Not stated':a.replace(/^Per vendor summary:\s*/i,'')}
+function isLive(r){return r.status==='Open'||r.status==='Rolling'}
+/* Program odds = 100 x status x award method x funds outlook (same multipliers as the Commercial EV incentive tracker workbook). A planning estimate for an eligible applicant, not a measured award rate. */
+var OD_AW={'Automatic if eligible':0.95,'First-come first-served':0.8,'Unknown':0.6,'Competitive':0.4};
+var OD_FD={'Ample':1,'Limited':0.7,'Unknown':0.6,'Nearly gone':0.3};
+function oddsOf(r){
+  var st=r.status,sm,sl;
+  if(st==='Open'||st==='Rolling'){sm=1;sl='Open'}
+  else if(st==='Recurring'){if(r.deadline&&r.dltype==='deadline'&&days(r)>=0){sm=1;sl='Open (round with a deadline)'}else{sm=0.5;sl='Confirm (rounds repeat; no open round confirmed)'}}
+  else if(st==='Upcoming'){sm=0.7;sl='Opening soon'}
+  else if(st==='Unclear'){sm=0.5;sl='Confirm (status not verified)'}
+  else{sm=0;sl=st==='Ended'?'Ended':'Closed'}
+  if(sm>0&&r.deadline&&r.dltype==='deadline'&&days(r)<0){sm=0;sl='Deadline passed'}
+  var aw=OD_AW[r.award]!==undefined?r.award:'Unknown',fd=OD_FD[r.funds]!==undefined?r.funds:'Unknown';
+  return {score:Math.round(100*sm*OD_AW[aw]*OD_FD[fd]),sm:sm,sl:sl,aw:aw,am:OD_AW[aw],fd:fd,fm:OD_FD[fd],src:r.oddsSrc==='page'?'page':r.oddsSrc==='team'?'team':'inferred'};
+}
+function oddsCls(n){return n>=70?'hi':n>=40?'md':'lo'}
+function oddsTag(r){var o=oddsOf(r);if(!o.score)return '';return '<span class="tag od od-'+oddsCls(o.score)+'" title="Program odds: status x award method x funds outlook. Planning estimate, not a measured award rate.">Odds '+o.score+'</span>'}
+function oddsText(r){var o=oddsOf(r);return o.score+' of 100. Status: '+o.sl+' (x'+o.sm+'). Award method: '+o.aw+' (x'+o.am+'). Funds outlook: '+o.fd+' (x'+o.fm+').'+(o.src==='team'?' Award method and funds outlook come from the team\'s tracker workbook (checked '+(r.wb&&r.wb.checked?fmt(pd(r.wb.checked)):'Dec 15, 2026')+').':o.src==='page'?' Award method and funds outlook confirmed on the program page.':' Award method and funds outlook are inferred from existing notes and get confirmed as the weekly refresh reads each program page.')}
+function usd(n){return '$'+Number(n).toLocaleString('en-US')}
+function wbText(r){var w=r.wb;if(!w)return '';var p=[];
+  if(w.type)p.push('Type: '+w.type+'.');
+  if(w.max){var L=[['c23','Class 2b-3'],['c45','Class 4-5'],['c67','Class 6-7'],['c8','Class 8']].filter(function(x){return w.max[x[0]]!=null}).map(function(x){return x[1]+' '+usd(w.max[x[0]])});if(L.length)p.push('Max per vehicle: '+L.join('; ')+'.')}
+  if(w.covers)p.push('Covers: '+w.covers+'.');
+  if(w.depot)p.push('Depot eligible: '+w.depot+'.');
+  if(w.pct!=null)p.push('Max share of cost: '+Math.round(w.pct*100)+'%.');
+  if(w.maxAmt!=null)p.push('Max amount: '+usd(w.maxAmt)+'.');
+  if(w.scrap)p.push('Scrappage required: '+w.scrap+'.');
+  if(w.details)p.push(w.details);
+  return p.join(' ')}
+function isVeh(r){return (r.pays||'').indexOf('vehicle')>=0}
+function isInf(r){return /charger|make-ready/.test(r.pays||'')}
+function avgOdds(l){return l.length?Math.round(l.reduce(function(s,r){return s+oddsOf(r).score},0)/l.length):null}
+function rollupHtml(recs){
+  if(!recs||!recs.length)return '';
+  var live=recs.filter(isLive),veh=recs.filter(isVeh),inf=recs.filter(isInf);
+  var cell=function(k,v){return '<div class="rl-c"><b>'+(v==null?'-':v)+'</b><span>'+k+'</span></div>'};
+  var top=null;live.forEach(function(r){var m=r.wb&&r.wb.max&&r.wb.max.c8;if(m!=null&&(!top||m>top.m))top={m:m,r:r}});
+  return '<div class="rl"><div class="rl-h">Odds summary <small>(planning estimate; closed programs count as 0 in the first three)</small></div><div class="rl-g">'+cell('All tracked ('+recs.length+')',avgOdds(recs))+cell('Vehicles ('+veh.length+')',avgOdds(veh))+cell('Charging ('+inf.length+')',avgOdds(inf))+cell('Open or rolling ('+live.length+')',avgOdds(live))+'</div>'+
+   '<div class="rl-f">'+live.filter(isVeh).length+' open vehicle and '+live.filter(isInf).length+' open charging programs'+(top?'. Highest open Class 8 per-vehicle amount logged in the team tracker: '+usd(top.m)+' ('+esc(top.r.program)+')':'')+'.</div></div>'}
+
+/* theme */
+var themeBtn=$('#theme');
+function applyTheme(t){if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);else document.documentElement.removeAttribute('data-theme');themeBtn.textContent='Theme: '+(t||'auto')}
+var th='';try{th=localStorage.getItem('gf-theme')||''}catch(e){}
+applyTheme(th);
+themeBtn.addEventListener('click',function(){th=th===''?'light':th==='light'?'dark':'';try{localStorage.setItem('gf-theme',th)}catch(e){}applyTheme(th)});
+
+/* views */
+function showView(v){
+  var VIEWS=['board','schedule','map','markets','tracker','scorecard','changes','about'];
+  if(VIEWS.indexOf(v)<0)v='board';
+  VIEWS.forEach(function(n){$('#v-'+n).hidden=(n!==v)});
+  if(v==='map'&&typeof mpInit==='function'&&data.length)mpInit();
+  if(v==='schedule'&&typeof schInit==='function'&&data.length){schInit();schRefresh()}
+  document.querySelectorAll('nav button').forEach(function(b){if(b.dataset.view===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);
+  window.scrollTo(0,0);
+}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-view]');if(b&&b.dataset.view){showView(b.dataset.view)}});
+window.addEventListener('hashchange',function(){showView(location.hash.slice(1))});
+
+/* build UI */
+function opt(sel,items,label){sel.innerHTML=items.map(function(i){return '<option value="'+esc(i[0])+'">'+esc(i[1])+'</option>'}).join('')}
+function initControls(){
+  opt($('#region'),[['','All regions']].concat(REG.map(function(r){return [r[0],r[0]]})));
+  fillMarkets();
+  opt($('#layer'),[['','All source types']].concat(Object.keys(LAYERS).map(function(k){return [k,LAYERS[k]]})));
+  opt($('#pays'),[['','Anything']].concat(PAYS.map(function(p){return [p,p.charAt(0).toUpperCase()+p.slice(1)]})));
+  opt($('#fit'),[['','Any'],['6','Covers Class 6'],['8','Covers Class 8'],['Both','Covers both'],['Unknown','Not stated or not captured']]);
+  opt($('#sort'),[['status','Status, then date'],['deadline','Next deadline first'],['changed','Recently changed first'],['name','Program name']]);
+  $('#chips').innerHTML=STATUSES.map(function(s){return '<button type="button" class="chip st-'+s+'" data-st="'+s+'" aria-pressed="false"><i></i>'+s+'</button>'}).join('');
+}
+function fillMarkets(){
+  var items=[['','All markets']];
+  var ms=[];REG.forEach(function(r){if(F.region&&r[0]!==F.region)return;r[1].forEach(function(m){ms.push(m)})});
+  ms.sort(function(a,b){return a[0].localeCompare(b[0])}).forEach(function(m){items.push([m[0],m[0]+' ('+m[1]+')'])});
+  opt($('#market'),items);$('#market').value=F.market;
+}
+function bind(){
+  $('#q').addEventListener('input',function(){F.q=this.value;render()});
+  ['region','market','layer','pays','fit','sort'].forEach(function(id){$('#'+id).addEventListener('change',function(){
+    F[id]=this.value;
+    if(id==='region'){F.market='';fillMarkets()}
+    render()})});
+  $('#ver').addEventListener('change',function(){F.ver=this.checked;render()});
+  $('#nat').addEventListener('change',function(){F.nat=this.checked;render()});
+  $('#hid').addEventListener('change',function(){F.hid=this.checked;render()});
+  $('#chips').addEventListener('click',function(e){var b=e.target.closest('[data-st]');if(!b)return;var s=b.dataset.st;if(F.status[s])delete F.status[s];else F.status[s]=1;render()});
+  $('#clear').addEventListener('click',function(){resetFilters();render()});
+  $('#mk').addEventListener('click',function(e){var t=e.target.closest('.stile');if(t){MKS.st=t.dataset.st;MKS.mk='';renderMarkets();var d=$('#mk-detail');if(d&&window.matchMedia&&matchMedia('(max-width:900px)').matches)d.scrollIntoView({behavior:'smooth',block:'start'});return}
+    var c=e.target.closest('.mkchip');if(c){MKS.mk=c.dataset.mk;renderMarkets()}});
+  $('#mk').addEventListener('change',function(e){if(e.target.id==='mk-live'){MKS.live=e.target.checked;renderMarkets()}});
+  $('#lvlseg').addEventListener('click',function(e){var b=e.target.closest('[data-lvl]');if(!b)return;F.level=b.dataset.lvl;syncControls();render()});
+  $('#kpis').addEventListener('click',function(e){var b=e.target.closest('[data-k]');if(!b)return;var k=b.dataset.k;var pressed=b.getAttribute('aria-pressed')==='true';
+    F.status={};if(k==='due'){SCH.hz=30;SCH.view='list';showView('schedule');return}else if(!pressed){k.split(',').forEach(function(s){F.status[s]=1})}render()});
+  $('#alt').addEventListener('toggle',function(e){if(e.target.classList&&e.target.classList.contains('alt-sec'))openAlt=e.target.open},true);
+  $('#alt').addEventListener('click',function(e){var b=e.target.closest('[data-id]');if(!b)return;var id=b.dataset.id;if(open[id])delete open[id];else open[id]=1;renderList()});
+  $('#list').addEventListener('click',function(e){var b=e.target.closest('[data-id]');if(!b)return;var id=b.dataset.id;if(open[id])delete open[id];else open[id]=1;renderList()});
+  document.addEventListener('click',function(e){var b=e.target.closest('[data-goto]');if(!b)return;var id=b.dataset.goto;gotoProgram(+id)});
+  document.addEventListener('click',function(e){var b=e.target.closest('[data-nat]');if(!b)return;resetFilters();F.layer='National or federal';syncControls();render();showView('board')});
+  document.addEventListener('click',function(e){var b=e.target.closest('[data-market]');if(!b)return;resetFilters();F.market=b.dataset.market;var reg=REG.filter(function(r){return r[1].some(function(m){return m[0]===F.market})})[0];if(reg){F.region=reg[0];fillMarkets()}render();showView('board')});
+}
+function resetFilters(){F.hid=false;F.level='';F.q='';F.region='';F.market='';F.layer='';F.pays='';F.fit='';F.status={};F.ver=false;F.nat=true;F.sort='status';fillMarkets();syncControls()}
+function syncControls(){document.querySelectorAll('#lvlseg [data-lvl]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.lvl===F.level?'true':'false')});$('#q').value=F.q;$('#region').value=F.region;$('#market').value=F.market;$('#layer').value=F.layer;$('#pays').value=F.pays;$('#fit').value=F.fit;$('#sort').value=F.sort;$('#ver').checked=F.ver;$('#nat').checked=F.nat;$('#hid').checked=F.hid}
+function gotoProgram(id){resetFilters();var r=byId[id];F.q=r.program;open[id]=1;syncControls();render();showView('board')}
+
+/* filtering */
+function match(r){
+  var nat=r.markets.length===1&&r.markets[0]==='All markets';
+  if(F.level&&lvlOf(r)!==F.level)return false;
+  if(nat&&!F.nat&&F.level!=='fed'&&(F.region||F.market))return false;
+  if(F.region&&!nat&&r.regions.indexOf(F.region)<0)return false;
+  if(F.market&&!nat&&r.markets.indexOf(F.market)<0)return false;
+  if(F.layer&&r.layer!==F.layer)return false;
+  if(F.pays&&r.pays.indexOf(F.pays)<0)return false;
+  if(F.fit){var f=r.fit;
+    if(F.fit==='6'&&!(f==='Both'||f==='Class 6 only'))return false;
+    if(F.fit==='8'&&!(f==='Both'||f==='Class 8 only'))return false;
+    if(F.fit==='Both'&&f!=='Both')return false;
+    if(F.fit==='Unknown'&&!(f==='Not stated'||f==='Not captured'))return false}
+  var keys=Object.keys(F.status);if(keys.length&&!F.status[r.status])return false;
+  if(F.ver&&!r.verified)return false;
+  if(F.q){var hay=(r.program+' '+r.admin+' '+r.markets.join(' ')+' '+r.dates+' '+r.amount+' '+r.note+' '+r.pays+' '+r.state+' '+r.classes).toLowerCase();
+    var parts=F.q.toLowerCase().split(/\s+/).filter(Boolean);for(var i=0;i<parts.length;i++){if(hay.indexOf(parts[i])<0)return false}}
+  return true;
+}
+function sorter(){
+  var so=STATUSES.reduce(function(o,s,i){o[s]=i;return o},{});
+  return function(a,b){
+    if(F.sort==='name')return a.program.localeCompare(b.program);
+    if(F.sort==='deadline'){var da=a.deadline&&a.dltype==='deadline'?pd(a.deadline).getTime():1e15,db=b.deadline&&b.dltype==='deadline'?pd(b.deadline).getTime():1e15;if(da!==db)return da-db}
+    if(F.sort==='changed'){var ca=a.change?0:1,cb=b.change?0:1;if(ca!==cb)return ca-cb}
+    if(so[a.status]!==so[b.status])return so[a.status]-so[b.status];
+    var xa=a.deadline?pd(a.deadline).getTime():1e15,xb=b.deadline?pd(b.deadline).getTime():1e15;if(xa!==xb)return xa-xb;
+    return a.program.localeCompare(b.program)};
+}
+
+/* render */
+function applyLink(r){return r.url&&/^https?:\/\//.test(r.url)&&r.status!=='Closed'&&r.status!=='Ended'?'<a class="alink" href="'+esc(r.url)+'" target="_blank" rel="noopener">Program page and how to apply &#8599;</a>':''}
+function mkApply(rs){
+  var l=rs.filter(function(r){return r.url&&/^https?:\/\//.test(r.url)&&(r.status==='Open'||r.status==='Rolling'||r.status==='Recurring'||r.status==='Upcoming')}).sort(sortRecs);
+  if(!l.length)return '';
+  return '<details class="mk-ap"><summary>Apply links ('+l.length+')</summary><ul>'+l.map(function(r){return '<li><a href="'+esc(r.url)+'" target="_blank" rel="noopener">'+esc(r.program)+' &#8599;</a><span>'+esc(r.status)+' &middot; '+esc(r.admin.slice(0,70))+'</span></li>'}).join('')+'</ul></details>';
+}
+function rowHtml(r){
+  var date=r.deadline&&r.dltype==='deadline'?'<b>'+fmt(pd(r.deadline))+'</b>'+cd(r)+'<br><small>'+esc(r.dlnote||'')+'</small>':
+    r.deadline?'<b>'+fmt(pd(r.deadline))+'</b> <small>'+esc(r.dlnote)+'</small>':'<span class="clip">'+esc(r.dates||'No date stated')+'</span>';
+  var isOpen=!!open[r.id];
+  var h='<div class="item'+(HID[r.id]?' hidn':'')+'"><button type="button" class="row" data-id="'+r.id+'" aria-expanded="'+isOpen+'">'+
+   '<span class="c-st">'+pill(r.status)+'</span>'+
+   '<span class="c-pg pg"><b>'+esc(r.program)+'</b><small>'+esc(r.admin)+'</small><span class="tag">'+esc(LAYERS[r.layer]||r.layer)+'</span>'+(HID[r.id]?'<span class="tag">Hidden</span>':'')+oddsTag(r)+trBadge(r)+'</span>'+
+   '<span class="c-wh">'+esc(where(r))+'</span>'+
+   '<span class="c-dt">'+date+'</span>'+
+   '<span class="c-am"><span class="clip">'+esc(shortAmt(r.amount))+'</span></span>'+
+   '<span class="c-ft">'+fitHtml(r)+'</span>'+
+   '<span class="c-vf">'+(r.verified?'<span class="vf y" title="Verified on an official page in the latest refresh">&#10003;</span>':'<span class="vf n" title="Not confirmed on an official page in the latest refresh">?</span>')+'</span>'+
+   '</button>'+(isOpen?'':applyLink(r));
+  if(isOpen){
+    var kv=function(k,v,w){return '<div'+(w?' class="wide"':'')+'><div class="k">'+k+'</div><div class="v">'+(v?esc(v):'<span style="color:var(--muted)">Not captured</span>')+'</div></div>'};
+    h+='<div class="detail">'+
+     kv('Program odds',oddsText(r),1)+(r.wb?kv('From the team\'s tracker',wbText(r),1):'')+(r.cons?kv('From our Texas government relations consultant ('+fmt(pd(r.cons.date))+')',r.cons.text,1):'')+kv('Dates',r.dates,1)+kv('Amount',r.amount,1)+kv('Pays for',r.pays.replace(/;/g,',') )+kv('Classes',r.classes)+kv('Charging levels',r.levels)+kv('Who can apply',r.who)+
+     kv('Class 6 and 8 fit',r.fit+(r.fitnote?'. '+r.fitnote:''),1)+kv('Where',r.markets.join(', '),1)+
+     (r.change?'<div class="wide chg"><div class="k">This refresh</div><div class="v">'+(r.prev!==r.status?esc(r.prev)+' to '+esc(r.status)+'. ':'')+esc(r.change)+'</div></div>':'')+
+     (r.evidence?kv('Evidence read on the page',r.evidence,1):'')+(r.note?kv('Note',r.note,1):'')+
+     '<div class="wide"><div class="k">Fuel group</div><div class="v">'+fuelDetail(r)+'</div></div>'+
+     '<div class="wide"><div class="k">Visibility</div><div class="v">'+hidDetail(r)+'</div></div>'+
+     '<div class="wide"><div class="k">Application tracker</div><div class="v">'+trDetail(r)+'</div></div>'+
+     '<div class="wide"><div class="k">Source</div><div class="v">'+(r.url?'<a href="'+esc(r.url)+'" target="_blank" rel="noopener">'+esc(r.url.replace(/^https?:\/\/(www\.)?/,'').slice(0,90))+'</a>':'No link')+' &nbsp;'+(r.verified?'Verified on an official page in the latest refresh':'Unconfirmed: the page could not be read or does not state the status')+'</div></div>'+
+     '</div>';
+  }
+  return h+'</div>';
+}
+function renderList(){
+  var src=F.hid?ALL.filter(function(r){return !isAlt(r)}):data,rows=src.filter(match).sort(sorter());
+  var nh=Object.keys(HID).filter(function(k){return byId[k]}).length;$('#hid-w').hidden=!nh;$('#hid-t').textContent='Show hidden ('+nh+')';
+  $('#count').textContent=rows.length+' of '+src.length+' programs'+(nh&&!F.hid?' ('+nh+' hidden)':'');
+  $('#list').innerHTML=rows.length?rows.map(rowHtml).join(''):'<div class="empty">No programs match these filters. Clear a filter or widen the search.</div>';
+  var ar=ALT.filter(match).sort(sorter());
+  $('#alt').innerHTML=ALT.length?'<details class="card alt-sec"'+(openAlt?' open':'')+'><summary><b>Hydrogen, natural gas, and other fuel programs</b> <span>'+ar.length+(ar.length===ALT.length?'':' of '+ALT.length)+' &middot; not electric, so left out of the counts above, the map, Markets, and Schedule</span></summary>'+(ar.length?ar.map(rowHtml).join(''):'<div class="empty">None match these filters.</div>')+'</details>':'';
+}
+function renderKpis(){
+  var c=function(f){return data.filter(f).length};
+  var due=data.filter(function(r){return r.deadline&&r.dltype==='deadline'&&days(r)>=0&&days(r)<=30}).length;
+  var items=[['due','Due in 30 days',due,'var(--s-upcoming)'],['Open,Rolling','Open or rolling',c(isLive),'var(--s-open)'],['Recurring','Recurring rounds',c(function(r){return r.status==='Recurring'}),'var(--s-recurring)'],['Upcoming','Upcoming',c(function(r){return r.status==='Upcoming'}),'var(--s-upcoming)'],['Unclear','Unclear',c(function(r){return r.status==='Unclear'}),'var(--s-unclear)'],['Closed,Ended','Closed or ended',c(function(r){return r.status==='Closed'||r.status==='Ended'}),'var(--s-closed)']];
+  var keys=Object.keys(F.status).sort().join(',');
+  $('#kpis').innerHTML=items.map(function(i){var pressed=i[0]==='due'?false:[].concat(i[0].split(',')).sort().join(',')===keys;
+    return '<button type="button" class="kpi" style="--c:'+i[3]+'" data-k="'+i[0]+'" aria-pressed="'+pressed+'"><span class="n">'+i[2]+'</span><span class="l">'+i[1]+'</span></button>'}).join('');
+}
+function dueRecs(){return data.filter(function(r){return r.deadline&&days(r)>=0}).sort(function(a,b){return pd(a.deadline)-pd(b.deadline)})}
+function renderRail(){
+  var ch=data.filter(function(r){return r.change&&r.prev!==r.status}).slice(0,6);
+  $('#recent').innerHTML=ch.length?ch.map(function(r){return '<button type="button" class="dl" data-goto="'+r.id+'"><span class="tx"><b>'+esc(r.program)+'</b><small><span class="pill st-'+r.prev+'">'+r.prev+'</span> <span class="arrow">to</span> <span class="pill st-'+r.status+'">'+r.status+'</span></small></span></button>'}).join(''):'<div class="empty">No status changes.</div>';
+}
+function renderTicker(){
+  var d=dueRecs();
+  var items=d.length?d.map(function(r){var dt=pd(r.deadline);return '<button type="button" class="tk-item" data-goto="'+r.id+'"><span class="d">'+MON[dt.getMonth()]+' '+dt.getDate()+'</span><span>'+esc(r.program)+'</span><span class="c">'+(r.dltype==='opens'?'expected to open':esc(r.dlnote))+'</span></button>'}).join(''):'<span class="tk-item"><span class="c">No dated deadlines ahead in the last refresh.</span></span>';
+  $('#tk').innerHTML=items+(d.length?items:'');
+  /* constant slow speed (about 16 px per second) no matter how many items */
+  var tk=$('#tk');if(d.length){var half=tk.scrollWidth/2;if(half>0)tk.style.animationDuration=Math.max(90,Math.round(half/16))+'s'}
+  else tk.style.animation='none';
+}
+var MKS={st:'US',mk:'',live:false};
+function mktsOf(st){var out=[];REG.forEach(function(g){g[1].forEach(function(m){if(m[1]===st&&!PSEUDO[m[0]])out.push(m[0])})});return out.sort(function(a,b){return a.localeCompare(b)})}
+function recsForState(st){
+  if(st==='US')return data.filter(function(r){return r.layer==='National or federal'});
+  return data.filter(function(r){if(r.layer==='National or federal')return false;
+    if(r.layer==='State')return !!recStates(r)[st];
+    return r.markets.some(function(m){return MKT_ST[m]===st})});
+}
+function mkTier(title,why,recs,empty){
+  var shown=MKS.live?recs.filter(isLive):recs;
+  var h='<div class="mp-tier"><div class="mp-th"><h4>'+title+'</h4><span>'+recs.filter(isLive).length+' open or rolling &middot; '+recs.length+' tracked</span></div>';
+  if(why)h+='<div class="mp-why">'+why+'</div>';
+  if(!shown.length)h+='<div class="mp-empty">'+(recs.length?'None open or rolling. Turn off the filter to see the rest.':empty)+'</div>';
+  else h+=shown.map(function(r){var row=mpRowHtml(r,!isLive(r));var ms=r.markets.filter(function(x){return !PSEUDO[x]&&x!=='All markets'});
+    var wh=r.layer!=='State'&&ms.length?'<div class="mk-where">Applies to: '+esc(ms.slice(0,4).join(', '))+(ms.length>4?' and '+(ms.length-4)+' more':'')+'</div>':'';
+    return row.slice(0,-6)+wh+'</div>'}).join('');
+  return h+'</div>';
+}
+function mkDetail(){
+  var st=MKS.st,recs=recsForState(st),h='';
+  if(st==='US'){
+    h+='<div class="mp-hd"><h3>Federal and national programs</h3><div class="meta">Apply in every market. '+recs.filter(isLive).length+' open or rolling of '+recs.length+' tracked.</div></div>';
+    h+=rollupHtml(recs);
+    h+=mkTier('Federal and national','Open to private fleets directly or through states, utilities, and agencies.',recs,'None tracked.');
+    return h;
+  }
+  var mk=mktsOf(st),stRecs=recs.filter(function(r){return r.layer==='State'}),loc=recs.filter(function(r){return r.layer!=='State'});
+  var nLive=recs.filter(isLive).length;
+  h+='<div class="mp-hd"><h3>'+esc(ST_NAMES[st]||st)+'</h3><div class="meta">'+mk.length+(mk.length===1?' FedEx location':' FedEx locations')+' &middot; '+nLive+' open or rolling of '+recs.length+' tracked programs (state and local)</div>'+
+    '<label class="mk-lv"><input type="checkbox" id="mk-live"'+(MKS.live?' checked':'')+'> Open or rolling only</label></div>';
+  if(mk.length){
+    h+='<div class="mk-chips"><span class="mk-cl">Pick a location to see its local and utility programs</span>'+
+      '<button type="button" class="mkchip'+(MKS.mk?'':' on')+'" data-mk="">Whole state</button>'+
+      mk.map(function(m){var n=loc.filter(function(r){return r.markets.indexOf(m)>=0||r.markets.some(function(x){return PSEUDO[x]&&PSEUDO[x]===st})}).filter(isLive).length;
+        return '<button type="button" class="mkchip'+(MKS.mk===m?' on':'')+(n?'':' z')+'" data-mk="'+esc(m)+'">'+esc(m)+'<i>'+n+'</i></button>'}).join('')+'</div>';
+  }
+  var locShown=MKS.mk?loc.filter(function(r){return r.markets.indexOf(MKS.mk)>=0||r.markets.some(function(x){return PSEUDO[x]&&PSEUDO[x]===st})}):loc;
+  if(MKS.mk)h+='<div class="mk-sel">Showing state programs plus local and utility programs for <b>'+esc(MKS.mk)+'</b>. <button type="button" class="linkbtn" data-market="'+esc(MKS.mk)+'">Open this location in the board table</button></div>';
+  h+=rollupHtml(stRecs.concat(locShown));
+  h+=mkTier('State: '+esc(ST_NAMES[st]||st),'Run by the state or a state agency. Covers the whole state unless the program says otherwise.',stRecs,'No state-level fleet program found for '+esc(ST_NAMES[st]||st)+'.');
+  h+=mkTier('Local, utility, and regional',MKS.mk?'Utility and local programs depend on who serves the exact address, so confirm before relying on one.':'Across all FedEx locations in the state. Pick a location above to narrow this list.',locShown,'No local or utility program found'+(MKS.mk?' for '+esc(MKS.mk):' in this state')+'.');
+  var ar=altWith(function(){return recsForState(st)});if(ar.length)h+=mkTier('Hydrogen, natural gas, and other fuels','Not electric. Listed so you know they exist.',ar,'None.');
+  return h;
+}
+function renderMarkets(){
+  var regs=[],seen={};
+  REG.forEach(function(g){var sts=[];g[1].forEach(function(m){if(!seen[m[1]]){seen[m[1]]=1;sts.push(m[1])}});if(sts.length)regs.push([g[0],sts])});
+  var tile=function(st,name,sub,nLive,nAll){return '<button type="button" class="stile" data-st="'+st+'" aria-pressed="'+(MKS.st===st)+'"><span class="sn"><b>'+esc(name)+'</b><small>'+esc(sub)+'</small></span><span class="n'+(nLive?'':' z')+'">'+nLive+'</span></button>'};
+  var nat=recsForState('US');
+  var tiles='<div class="reg"><h3>Federal and national</h3><div class="stgrid">'+tile('US','All markets','federal programs',nat.filter(isLive).length,nat.length)+'</div></div>';
+  var allSt=[];regs.forEach(function(g){g[1].forEach(function(st){if(allSt.indexOf(st)<0)allSt.push(st)})});
+  allSt.sort(function(a,b){return (ST_NAMES[a]||a).localeCompare(ST_NAMES[b]||b)});
+  tiles+='<div class="reg"><h3>States, A to Z</h3><div class="stgrid">'+allSt.map(function(st){
+      var rs=recsForState(st),k=mktsOf(st).length;return tile(st,ST_NAMES[st]||st,k+(k===1?' location':' locations'),rs.filter(isLive).length,rs.length)}).join('')+'</div></div>';
+  $('#mk').innerHTML='<div class="mkl"><div class="mkl-t"><p class="mkl-h">Click a state to see its programs. The number is how many are open or rolling now.</p>'+tiles+'</div><aside class="card mk-detail" id="mk-detail">'+mkDetail()+'</aside></div>';
+}
+function renderChanges(){
+  var sc=data.filter(function(r){return r.change&&r.prev!==r.status});
+  var up=data.filter(function(r){return r.change&&r.prev===r.status&&r.change!=='New to the tracker'});
+  var nw=data.filter(function(r){return r.change==='New to the tracker'});
+  var item=function(r){return '<div class="item"><div class="hd">'+(r.prev!==r.status?pill(r.prev)+'<span class="arrow">to</span>':'')+pill(r.status)+'<b>'+esc(r.program)+'</b></div><div style="color:var(--muted);margin:2px 0 4px">'+esc(r.admin)+' &middot; '+esc(where(r))+'</div><div>'+esc(r.change)+'</div>'+(r.dates?'<div style="color:var(--muted);margin-top:2px">'+esc(r.dates)+'</div>':'')+'<button type="button" class="linkbtn" data-goto="'+r.id+'">Open in board</button></div>'};
+  var sec=function(t,l){return l.length?'<div class="card clist" style="margin-bottom:14px"><h3>'+t+' ('+l.length+')</h3>'+l.map(item).join('')+'</div>':''};
+  var hl=Object.keys(HID).filter(function(k){return byId[k]}).map(function(k){return byId[k]});
+  var hsec=hl.length?'<div class="card clist" style="margin-bottom:14px"><h3>Hidden by the team ('+hl.length+')</h3>'+hl.map(function(r){var h=HID[r.id];return '<div class="item"><div class="hd">'+pill(r.status)+'<b>'+esc(r.program)+'</b></div><div style="color:var(--muted);margin:2px 0 4px">'+esc(r.admin)+' &middot; hidden by '+esc(trName(h.by))+(h.at?' on '+fmt(new Date(h.at)):'')+(h.why?'. '+esc(h.why):'')+'</div><button type="button" class="linkbtn" data-hrestore="'+r.id+'"'+(TR.col?'':' disabled')+'>Restore to the board</button></div>'}).join('')+'</div>':'';
+  $('#chg').innerHTML=sec('Status changes',sc)+sec('New to the tracker',nw)+sec('Dates and amounts updated',up)+hsec;
+}
+function renderAbout(){
+  var ver=data.filter(function(r){return r.verified}).length;
+  $('#about').innerHTML=
+  '<div class="card"><h3>What counts as a program</h3><ul><li>Any applicant type, as long as private fleets can receive the money, including federal or state funds passed through regional agencies, utilities, or nonprofits.</li><li>Pays for vehicles, charging equipment, make-ready or construction, storage or solar tied to charging, rate or demand relief, or financing and tax incentives.</li><li>Class 2b to 8 and all charging levels. Programs that cover only one of Class 6 or 8 stay in, flagged, because some may be influenced.</li><li>Every status is kept, including closed and ended programs since 2021, as precedent for future rounds.</li></ul></div>'+
+  '<div class="card"><h3>Status guide</h3><ul>'+STATUSES.map(function(s){var t={Open:'Taking applications now.',Rolling:'Reviewed as received, no fixed deadline.',Recurring:'Runs in periodic rounds. Check the next window.',Upcoming:'Announced or filed, not yet open.',Unclear:'Current round or availability not confirmed.',Closed:'No open window now. May return.',Ended:'Program is over.'}[s];return '<li>'+pill(s)+' '+t+'</li>'}).join('')+'</ul></div>'+
+  '<div class="card"><h3>How the data was built</h3><ul><li>'+ALT.length+' hydrogen, natural gas, and other fuel programs that do not fund electric trucks or charging are listed separately at the bottom of the board and left out of the counts, map, and Schedule. You can move any program between the two groups.</li><li>'+data.filter(function(r){return r.wb}).length+' programs carry award method, funds outlook, and per-class amounts from the team\'s Commercial EV incentive tracker workbook (checked Dec 15, 2026). Where the workbook and an official page disagreed, the page won and the program note says so.</li><li>'+data.length+' programs across the FedEx Ground network, from state, utility, local, regional, and federal sources. The 50 original markets got a full pass. On Dec 9, 2026 the other 22 states and every other FedEx Ground location in the U.S. master list (about 690 facility addresses, grouped into metro areas and small towns) were added with current programs only; closed and ended programs there are not listed. Facilities are grouped by area and placed at the group center, not geocoded per address, and groups in the same area share the programs of the same serving utility or region.</li><li>Last refreshed '+fmt(REFRESHED)+'. Programs with near-term dates, upcoming programs, and unclear ones are re-read weekly. Every program is re-read monthly. '+ver+' of '+data.length+' were confirmed on an official page. The rest show a dashed question mark and keep their last known values.</li><li>Dates and amounts are quoted as the source states them. A program with a passed deadline and no later round is marked Closed.</li></ul></div>'+
+  '<div class="card"><h3>Read with care</h3><ul><li>The countdowns and the ticker update daily, but program status does not. Check the Refreshed date at the top.</li><li>A statewide program counts in every market of that state.</li><li>Class 6 and 8 columns are blank for programs not re-checked for class coverage. Gray means the page did not say.</li><li>Confirm eligibility and dates with the administrator before relying on any entry.</li><li>The apply links go to the administrator&#39;s program page, which is where the application or instructions live. Closed and ended programs have no link in the lists. An entry marked unconfirmed may have an outdated page.</li></ul></div>';
+}
+function renderStale(){
+  var n=Math.round((today()-REFRESHED)/864e5);var el=$('#stale');
+  if(n>10){el.hidden=false;el.textContent='This data was refreshed '+n+' days ago, on '+fmt(REFRESHED)+'. Statuses and deadlines may have changed since.'}else el.hidden=true;
+}
+function render(){
+  syncChips();renderKpis();renderList();
+}
+function syncChips(){document.querySelectorAll('#chips .chip').forEach(function(b){b.setAttribute('aria-pressed',F.status[b.dataset.st]?'true':'false')})}
+
+
+/* ===== application tracker (shared, saved in the board database) ===== */
+var STAGES=[['interest','Watching'],['elig','Eligibility'],['prep','Preparing'],['sub','Submitted'],['rev','In review'],['won','Awarded']];
+var ENDS=[['lost','Declined'],['hold','Not pursuing']];
+var STAGE_NAME={};STAGES.concat(ENDS).forEach(function(x){STAGE_NAME[x[0]]=x[1]});
+var STAGE_HINT={interest:'Confirm the program is open and read who can apply.',elig:'Check Class 6 and 8 fit, applicant type, site control, and the serving utility.',prep:'Gather quotes, budgets, utility letters, and site documents. Note the deadline.',sub:'Keep the confirmation. Note when a decision is expected.',rev:'Answer reviewer questions quickly and track the award date.',won:'Log the award, contract steps, and any reporting dates.',lost:'Note why and whether a later round is worth another try.',hold:'Parked. Add a note on why, and when to look again.'};
+var TR={col:null,user:null,me:'',docs:{},names:{},ready:false,started:false,fStage:'',mine:false,msg:'',armed:'',pending:false};
+function trKey(id){return 'p'+id}
+function trGet(id){return TR.docs[trKey(id)]||null}
+function trName(id){return !id?'Unassigned':id===TR.me?'You':(TR.names[id]||'A teammate')}
+function trFail(e){TR.msg='That change could not be saved. You may need Contributor access to this board (ask the owner in Share).';console.error(e);trRender()}
+function trAdd(id){if(!TR.col||trGet(id))return Promise.resolve();var now=Date.now();
+  return TR.col.doc(trKey(id)).set({pid:+id,stage:'interest',owner:TR.me||'',nextStep:'',nextDate:'',notes:'',updated:now,updatedBy:TR.me||'',log:[{t:now,s:'interest',b:TR.me||''}]}).catch(trFail)}
+function trPatch(id,fields){var d=trGet(id);if(!d||!TR.col)return Promise.resolve();var now=Date.now(),f={};for(var k in fields)f[k]=fields[k];f.updated=now;f.updatedBy=TR.me||'';
+  if(fields.stage&&fields.stage!==d.stage){var log=(d.log||[]).slice(-19);log.push({t:now,s:fields.stage,b:TR.me||''});f.log=log}
+  return TR.col.doc(trKey(id)).update(f).catch(trFail)}
+function trRemove(id){if(!TR.col)return Promise.resolve();return TR.col.doc(trKey(id)).delete().catch(trFail)}
+function trBadge(r){var d=trGet(r.id);return d?'<span class="tag trk" title="Tracked in the Tracker tab">Tracking: '+esc(STAGE_NAME[d.stage]||d.stage)+'</span>':''}
+function trDetail(r){var d=trGet(r.id);
+  if(!TR.col)return '<span style="color:var(--muted)">Tracking is not available in this view.</span>';
+  if(d)return esc(STAGE_NAME[d.stage]||d.stage)+' &middot; owner '+esc(trName(d.owner))+' &nbsp;<button type="button" class="linkbtn" data-view="tracker">Open in tracker</button>';
+  return '<button type="button" class="linkbtn" data-track="'+r.id+'">Track this application</button>'}
+function trDue(d,r){var a=[];if(d.nextDate&&/^\d{4}-\d{2}-\d{2}$/.test(d.nextDate))a.push(pd(d.nextDate).getTime());
+  if(r.deadline&&r.dltype==='deadline'&&STAGES.map(function(x){return x[0]}).indexOf(d.stage)<3)a.push(pd(r.deadline).getTime());return a.length?Math.min.apply(null,a):1e15}
+function trCard(d){
+  var r=byId[d.pid];if(!r)return '';
+  var keys=STAGES.map(function(x){return x[0]}),idx=keys.indexOf(d.stage),ended=d.stage==='lost'||d.stage==='hold';
+  var flags='';
+  if(r.status==='Closed'||r.status==='Ended'){if(!ended&&idx<3)flags+='<p class="tk-flag bad">This program shows as '+esc(r.status)+'. Confirm whether a new round is coming before putting more work in.</p>'}
+  if(r.deadline&&r.dltype==='deadline'&&!ended&&idx<3){var n=days(r);flags+='<p class="tk-flag'+(n<0?' bad':'')+'">'+(n<0?'Program deadline passed ':'Program deadline ')+esc(fmt(pd(r.deadline)))+(n>=0?' ('+(n===0?'today':n===1?'tomorrow':'in '+n+' days')+')':'')+' and this is still at '+esc(STAGE_NAME[d.stage])+'.</p>'}
+  if(d.nextDate&&/^\d{4}-\d{2}-\d{2}$/.test(d.nextDate)&&!ended&&days({deadline:d.nextDate})<0)flags+='<p class="tk-flag bad">Next step date has passed ('+esc(fmt(pd(d.nextDate)))+').</p>';
+  var steps=STAGES.map(function(x,i){var cls=ended?'':(i<idx?'done':i===idx?'cur':'');return '<button type="button" class="step '+cls+'" data-tstage="'+x[0]+'" data-pid="'+d.pid+'" aria-pressed="'+(i===idx&&!ended)+'"><i>'+(i<idx&&!ended?'&#10003;':(i+1))+'</i><span>'+x[1]+'</span></button>'}).join('');
+  var ends=ENDS.map(function(x){return '<button type="button" class="tk-end'+(d.stage===x[0]?' on':'')+'" data-tstage="'+x[0]+'" data-pid="'+d.pid+'">'+x[1]+'</button>'}).join('');
+  var log=(d.log||[]).slice().reverse().map(function(l){return '<li>'+esc(STAGE_NAME[l.s]||l.s)+' &middot; '+esc(trName(l.b))+' &middot; '+esc(fmt(new Date(l.t)))+'</li>'}).join('');
+  return '<div class="tk-card'+(ended?' ended':'')+'"><div class="tk-top"><div><b>'+esc(r.program)+'</b><small>'+esc(r.admin)+' &middot; '+esc(where(r))+'</small></div>'+
+    '<div class="tk-links">'+pill(r.status)+applyLink(r)+'<button type="button" class="linkbtn" data-goto="'+r.id+'">Program details</button></div></div>'+flags+
+    '<div class="steps" role="group" aria-label="Application stage">'+steps+'</div><p class="tk-hint"><b>'+esc(STAGE_NAME[d.stage]||d.stage)+':</b> '+esc(STAGE_HINT[d.stage]||'')+'</p>'+
+    '<div class="tk-ends">Or mark as: '+ends+'</div>'+
+    '<div class="tk-grid"><div><label>Next step</label><input type="text" data-tf="nextStep" data-pid="'+d.pid+'" value="'+esc(d.nextStep||'')+'" placeholder="What happens next?" maxlength="200"></div>'+
+    '<div><label>By when</label><input type="date" data-tf="nextDate" data-pid="'+d.pid+'" value="'+esc(d.nextDate||'')+'"></div>'+
+    '<div><label>Owner</label><div class="tk-own"><span>'+esc(trName(d.owner))+'</span>'+(d.owner!==TR.me&&TR.me?'<button type="button" class="linkbtn" data-ttake="'+d.pid+'">Take this</button>':'')+'</div></div>'+
+    '<div class="wide"><label>Notes</label><textarea rows="2" data-tf="notes" data-pid="'+d.pid+'" maxlength="2000" placeholder="Contacts, requirements, what was submitted">'+esc(d.notes||'')+'</textarea></div></div>'+
+    '<div class="tk-meta"><span>Last updated by '+esc(trName(d.updatedBy))+' on '+esc(fmt(new Date(d.updated||Date.now())))+'</span>'+
+    '<span><details><summary>History ('+(d.log||[]).length+')</summary><ul>'+log+'</ul></details></span>'+
+    '<button type="button" class="linkbtn" data-tremove="'+d.pid+'">'+(TR.armed===String(d.pid)?'Click again to stop tracking':'Stop tracking')+'</button></div></div>';
+}
+function trFillPick(){trShowRes()}
+function trMatches(q){
+  var parts=q.toLowerCase().split(/\s+/).filter(Boolean);if(!parts.length)return [];
+  return data.filter(function(r){var hay=(r.program+' '+r.admin+' '+r.markets.join(' ')+' '+r.state).toLowerCase();return parts.every(function(p){return hay.indexOf(p)>=0})})
+    .sort(function(a,b){var la=isLive(a)?0:1,lb=isLive(b)?0:1;if(la!==lb)return la-lb;return a.program.localeCompare(b.program)}).slice(0,10)}
+function trShowRes(){
+  var inp=$('#trk-pick'),box=$('#trk-res');if(!inp||!box)return;
+  var q=inp.value.trim();if(!q||document.activeElement!==inp){box.hidden=true;inp.setAttribute('aria-expanded','false');return}
+  var m=trMatches(q);
+  box.innerHTML=m.length?m.map(function(r){var t=!!trGet(r.id);return '<button type="button" role="option" data-tadd="'+r.id+'"'+(t?' disabled':'')+'><b>'+esc(r.program)+'</b><small>'+esc(r.status)+' &middot; '+esc(r.admin.slice(0,70))+' &middot; '+esc(where(r))+(t?' &middot; already tracked':'')+'</small></button>'}).join(''):'<div class="none">No program matches that search.</div>';
+  box.hidden=false;inp.setAttribute('aria-expanded','true');
+}
+function trPickAdd(id){
+  var box=$('#trk-res');
+  if(!TR.col){TR.msg='Saving is not available in this view. Open the board from your Claude account to track programs.';trRender();return}
+  TR.msg='';trAdd(id).then(function(){var inp=$('#trk-pick');inp.value='';box.hidden=true;inp.setAttribute('aria-expanded','false');trRender()})}
+function trRender(){
+  if(typeof schRefresh==='function')schRefresh();
+  var el=$('#trk');if(!el)return;
+  var ae=document.activeElement;if(ae&&el.contains(ae)&&/^(INPUT|TEXTAREA)$/.test(ae.tagName)){TR.pending=true;return}
+  TR.pending=false;
+  var msg=$('#trk-msg');msg.hidden=!TR.msg;msg.textContent=TR.msg;
+  if(!TR.ready){el.innerHTML='<div class="empty">Loading the tracker&hellip;</div>';return}
+  $('#trk-addbtn').disabled=!TR.col;
+  if(!TR.col){$('#trk-sum').innerHTML='';el.innerHTML='<div class="card" style="padding:16px">The tracker saves to this board, so it needs a signed-in view with access. Open the board from your Claude account. If you can see it but not save, ask the owner to give you Contributor access in Share.</div>';return}
+  var all=Object.keys(TR.docs).map(function(k){return TR.docs[k]}).filter(function(d){return byId[d.pid]});
+  if(TR.mine)all=all.filter(function(d){return d.owner===TR.me});
+  var cnt={};all.forEach(function(d){cnt[d.stage]=(cnt[d.stage]||0)+1});
+  var chip=function(k,label,n){return '<button type="button" class="trk-chip" data-tf-stage="'+k+'" aria-pressed="'+(TR.fStage===k)+'">'+label+'<b>'+n+'</b></button>'};
+  $('#trk-sum').innerHTML=chip('','All',all.length)+STAGES.concat(ENDS).map(function(x){return chip(x[0],x[1],cnt[x[0]]||0)}).join('');
+  var list=TR.fStage?all.filter(function(d){return d.stage===TR.fStage}):all;
+  list.sort(function(a,b){var ea=(a.stage==='lost'||a.stage==='hold'||a.stage==='won')?1:0,eb=(b.stage==='lost'||b.stage==='hold'||b.stage==='won')?1:0;if(ea!==eb)return ea-eb;var da=trDue(a,byId[a.pid]),db2=trDue(b,byId[b.pid]);if(da!==db2)return da-db2;return byId[a.pid].program.localeCompare(byId[b.pid].program)});
+  el.innerHTML=list.length?list.map(trCard).join(''):'<div class="empty">'+(all.length?'Nothing at this stage.':'Nothing tracked yet. Search a program above, or open any program on the board and choose Track this application.')+'</div>';
+  trFillPick();
+}
+function trResolveNames(){
+  if(!TR.user||!TR.user.profiles)return;var ids={};Object.keys(TR.docs).forEach(function(k){var d=TR.docs[k];if(d.owner)ids[d.owner]=1;if(d.updatedBy)ids[d.updatedBy]=1;(d.log||[]).forEach(function(l){if(l.b)ids[l.b]=1})});Object.keys(SC.docs).forEach(function(k){var u=SC.docs[k].updatedBy;if(u)ids[u]=1});Object.keys(HID).forEach(function(k){if(HID[k].by)ids[HID[k].by]=1});
+  var list=Object.keys(ids).filter(function(i){return !TR.names[i]});if(!list.length)return;
+  TR.user.profiles(list).then(function(ps){list.forEach(function(i){TR.names[i]=(ps&&ps[i]&&ps[i].name)||'A teammate'});trRender();scRender();renderChanges();if(data.length)renderList()}).catch(function(){})}
+function trInit(){
+  if(TR.started)return;TR.started=true;
+  var timer=setTimeout(function(){if(!TR.ready){TR.ready=true;trRender()}},10000);
+  var go=(window.claude&&window.claude.use)?Promise.all([window.claude.use('db'),window.claude.use('user')]):Promise.resolve([null,null]);
+  go.then(function(r){
+    var db=r[0];TR.user=r[1];
+    if(TR.user&&TR.user.id)TR.user.id().then(function(id){TR.me=id||'';trRender()}).catch(function(){});
+    if(!db){clearTimeout(timer);TR.ready=true;trRender();return}
+    TR.col=db.collection('applications');
+    TR.col.onSnapshot(function(snap){clearTimeout(timer);var docs={},sd={},cfg=null,hd={},fd={};snap.docs.forEach(function(d){var c=d.id.charAt(0);if(c==='p')docs[d.id]=d.data();else if(c==='s')sd[d.id]=d.data();else if(c==='h'){var hv=d.data();if(hv&&hv.pid)hd[hv.pid]=hv}else if(c==='f'){var fx=d.data();if(fx&&fx.pid)fd[fx.pid]=!!fx.alt}else if(d.id==='cfg')cfg=d.data()});TR.docs=docs;SC.docs=sd;SC.cfg=cfg;TR.ready=true;trFillPick();trRender();hidSet(hd,fd);trResolveNames();scRender();if(data.length){var ae=document.activeElement;if(!(ae&&ae.closest&&ae.closest('#list')&&/^(INPUT|SELECT)$/.test(ae.tagName)))render()}},
+      function(e){clearTimeout(timer);console.error(e);TR.ready=true;TR.col=null;trRender()});
+  }).catch(function(e){clearTimeout(timer);console.error(e);TR.ready=true;trRender()});
+}
+function trBind(){
+  var pick=$('#trk-pick');
+  pick.addEventListener('input',trShowRes);pick.addEventListener('focus',trShowRes);
+  pick.addEventListener('keydown',function(e){
+    if(e.key==='Escape'){$('#trk-res').hidden=true;return}
+    if(e.key==='Enter'){e.preventDefault();$('#trk-addbtn').click()}});
+  $('#trk-res').addEventListener('mousedown',function(e){e.preventDefault()});
+  $('#trk-res').addEventListener('click',function(e){var b=e.target.closest('[data-tadd]');if(b&&!b.disabled)trPickAdd(+b.dataset.tadd)});
+  document.addEventListener('click',function(e){if(!e.target.closest('.trk-find'))$('#trk-res').hidden=true});
+  pick.addEventListener('blur',function(){setTimeout(function(){$('#trk-res').hidden=true},120)});
+  $('#trk-addbtn').addEventListener('click',function(){var m=trMatches(pick.value.trim()).filter(function(r){return !trGet(r.id)});
+    if(!m.length){TR.msg=pick.value.trim()?'No untracked program matches that search.':'Type part of a program name, agency, or place first.';trRender();return}
+    trPickAdd(m[0].id)});
+  $('#trk-mine').addEventListener('change',function(){TR.mine=this.checked;trRender()});
+  $('#trk-sum').addEventListener('click',function(e){var b=e.target.closest('[data-tf-stage]');if(!b)return;TR.fStage=b.dataset.tfStage;trRender()});
+  var el=$('#trk');
+  el.addEventListener('click',function(e){var t;
+    if((t=e.target.closest('[data-tstage]'))){TR.msg='';trPatch(+t.dataset.pid,{stage:t.dataset.tstage});return}
+    if((t=e.target.closest('[data-ttake]'))){trPatch(+t.dataset.ttake,{owner:TR.me});return}
+    if((t=e.target.closest('[data-tremove]'))){var id=t.dataset.tremove;if(TR.armed===id){TR.armed='';trRemove(+id)}else{TR.armed=id;trRender()}}});
+  el.addEventListener('change',function(e){var t=e.target.closest('[data-tf]');if(!t)return;var f={};f[t.dataset.tf]=t.value;trPatch(+t.dataset.pid,f)});
+  el.addEventListener('focusout',function(){setTimeout(function(){if(TR.pending)trRender()},50)});
+  document.addEventListener('click',function(e){var b=e.target.closest('[data-track]');if(!b)return;trAdd(+b.dataset.track)});
+}
+
+/* ===== likelihood scorecard (shared, same database as the tracker;scores saved as docs 's'+programId, criteria as doc 'cfg') ===== */
+var SC={docs:{},cfg:null,fBand:'',msg:'',armed:'',pending:false};
+var SC_DEF=[
+ {n:'Do we qualify?',h:'5 = we clearly meet the applicant, site, and vehicle requirements. 1 = we probably do not.'},
+ {n:'Is funding still available?',h:'5 = money is open and not oversubscribed. 1 = funds are nearly gone or closed.'},
+ {n:'Can we win against other applicants?',h:'5 = few applicants, first come first served, or our project is a strong fit. 1 = heavily oversubscribed.'},
+ {n:'Are we ready to apply?',h:'5 = quotes, site control, and utility letters are in hand. 1 = we have not started.'},
+ {n:'Can we meet the deadlines?',h:'5 = the application window and spend deadlines fit our schedule. 1 = they do not.'}];
+function scCrit(){var o=(SC.cfg&&SC.cfg.crit)||[];return SC_DEF.map(function(d,i){var x=o[i]||{},w=Number(x.w);
+  return {n:(x.n&&String(x.n).trim())||d.n,h:(x.h&&String(x.h).trim())||d.h,w:(x.w===undefined||x.w===null||x.w===''||!isFinite(w))?1:Math.max(0,Math.min(5,w))}})}
+function scCalc(d){var cr=scCrit(),sw=0,sum=0,n=0,tot=0;
+  cr.forEach(function(c,i){if(c.w<=0)return;tot++;var v=+d['c'+(i+1)];if(v>=1&&v<=5){n++;sw+=c.w;sum+=c.w*(v-1)/4}});
+  return {n:n,tot:tot,pct:(tot&&n===tot&&sw>0)?Math.round(sum/sw*100):null}}
+function scBand(p){return p>=70?'High':p>=40?'Medium':'Low'}
+function scCls(p){return p>=70?'hi':p>=40?'md':'lo'}
+function scFail(e){SC.msg='That change could not be saved. You may need Contributor access (ask the owner in Share).';console.error(e);scRender()}
+function scKey(id){return 's'+id}
+function scSet(id,fields){
+  if(!TR.col)return Promise.resolve();var now=Date.now(),d=SC.docs[scKey(id)],f={};for(var k in fields)f[k]=fields[k];f.updated=now;f.updatedBy=TR.me||'';
+  var ref=TR.col.doc(scKey(id));
+  if(d)return ref.update(f).catch(scFail);
+  f.pid=+id;if(f.note===undefined)f.note='';return ref.set(f).catch(scFail)}
+function scAdd(id){return SC.docs[scKey(id)]?Promise.resolve():scSet(id,{})}
+function scRemove(id){if(!TR.col)return Promise.resolve();return TR.col.doc(scKey(id)).delete().catch(scFail)}
+function scCard(d,cr){
+  var r=byId[d.pid];if(!r)return '';var c=scCalc(d),cls=c.pct===null?'':scCls(c.pct);
+  var score=c.pct===null?'<div class="sc-score"><b>&ndash;</b><small>'+c.n+' of '+c.tot+' answered</small></div>':'<div class="sc-score '+cls+'"><b>'+c.pct+'%</b><small>'+scBand(c.pct)+' likelihood</small></div>';
+  var rows=cr.map(function(x,i){if(x.w<=0)return '';var v=+d['c'+(i+1)]||0;
+    return '<div class="sc-row"><div class="sc-lab"><b>'+esc(x.n)+'</b>'+(x.w!==1?' <span class="tag">weight '+x.w+'</span>':'')+'<small>'+esc(x.h)+'</small></div><div class="sc-pts" role="group" aria-label="'+esc(x.n)+'">'+
+      [1,2,3,4,5].map(function(n){return '<button type="button" class="sc-pt" data-sc="'+n+'" data-ci="'+(i+1)+'" data-pid="'+d.pid+'" aria-pressed="'+(v===n)+'">'+n+'</button>'}).join('')+'</div></div>'}).join('');
+  return '<div class="tk-card"><div class="tk-top"><div><b>'+esc(r.program)+'</b><small>'+esc(r.admin)+' &middot; '+esc(where(r))+'</small>'+
+    '<div class="tk-links" style="margin-top:6px">'+pill(r.status)+(function(){var o=oddsOf(r);return '<span class="tag od od-'+oddsCls(o.score)+'" title="'+esc(oddsText(r))+'">Program odds '+o.score+'</span>'})()+applyLink(r)+'<button type="button" class="linkbtn" data-goto="'+r.id+'">Program details</button></div></div>'+score+'</div>'+
+    (c.pct===null?'':'<div class="sc-bar '+cls+'"><i style="width:'+c.pct+'%"></i></div>')+rows+
+    '<textarea class="sc-note" rows="2" data-sf="note" data-pid="'+d.pid+'" maxlength="2000" placeholder="Why this estimate? Who you talked to, what could change it">'+esc(d.note||'')+'</textarea>'+
+    '<div class="tk-meta"><span>Last updated by '+esc(trName(d.updatedBy))+' on '+esc(fmt(new Date(d.updated||Date.now())))+'</span>'+
+    '<button type="button" class="linkbtn" data-sremove="'+d.pid+'">'+(SC.armed===String(d.pid)?'Click again to remove from scorecard':'Remove from scorecard')+'</button></div></div>';
+}
+function scCfgHtml(){
+  var cr=scCrit();
+  return '<p class="tk-hint" style="margin:8px 0 0">Reword the questions or change the weights. A weight of 0 hides a question; a higher weight counts for more. Every question is answered from 1 (unlikely) to 5 (very likely). Changes apply to everyone and to all programs.</p>'+
+   cr.map(function(c,i){return '<div class="sc-cr"><div><label>Question '+(i+1)+'</label><input type="text" data-cf="n" data-i="'+i+'" value="'+esc(c.n)+'" maxlength="80"></div><div><label>What 5 and 1 mean</label><input type="text" data-cf="h" data-i="'+i+'" value="'+esc(c.h)+'" maxlength="140"></div><div><label>Weight</label><input type="number" data-cf="w" data-i="'+i+'" min="0" max="5" step="0.5" value="'+c.w+'"></div></div>'}).join('')+
+   '<p style="margin:10px 0 0"><button type="button" class="linkbtn" id="sc-cfgreset">Reset to the defaults</button></p>';
+}
+function scRender(){
+  var el=$('#sc');if(!el)return;
+  var ae=document.activeElement;if(ae&&ae.id!=='sc-pick'&&$('#v-scorecard').contains(ae)&&/^(INPUT|TEXTAREA)$/.test(ae.tagName)){SC.pending=true;return}
+  SC.pending=false;
+  var msg=$('#sc-msg');msg.hidden=!SC.msg;msg.textContent=SC.msg;
+  if(!TR.ready){el.innerHTML='<div class="empty">Loading the scorecard&hellip;</div>';return}
+  $('#sc-addbtn').disabled=!TR.col;$('#sc-addtr').disabled=!TR.col;
+  if(!TR.col){$('#sc-sum').innerHTML='';$('#sc-cfg').innerHTML='';el.innerHTML='<div class="card" style="padding:16px">Scores are saved to a shared page, so this view needs a signed-in Claude account with access. If you can see the scorecard but cannot save, ask the owner to give you Contributor access in Share.</div>';return}
+  $('#sc-cfg').innerHTML=scCfgHtml();
+  var cr=scCrit();
+  var all=Object.keys(SC.docs).map(function(k){var d=SC.docs[k];d._c=scCalc(d);return d}).filter(function(d){return byId[d.pid]});
+  var cnt={High:0,Medium:0,Low:0,None:0};all.forEach(function(d){if(d._c.pct===null)cnt.None++;else cnt[scBand(d._c.pct)]++});
+  var chip=function(k,label,n){return '<button type="button" class="trk-chip" data-sc-band="'+k+'" aria-pressed="'+(SC.fBand===k)+'">'+label+'<b>'+n+'</b></button>'};
+  $('#sc-sum').innerHTML=chip('','All',all.length)+chip('High','High',cnt.High)+chip('Medium','Medium',cnt.Medium)+chip('Low','Low',cnt.Low)+chip('None','Not fully answered',cnt.None);
+  var list=SC.fBand?all.filter(function(d){return SC.fBand==='None'?d._c.pct===null:(d._c.pct!==null&&scBand(d._c.pct)===SC.fBand)}):all;
+  list.sort(function(a,b){var pa=a._c.pct,pb=b._c.pct;if((pa===null)!==(pb===null))return pa===null?1:-1;if(pa!==pb&&pa!==null)return pb-pa;return byId[a.pid].program.localeCompare(byId[b.pid].program)});
+  el.innerHTML=list.length?list.map(function(d){return scCard(d,cr)}).join(''):'<div class="empty">'+(all.length?'Nothing in this group.':'Nothing here yet. Search a program above, or add everything you are already tracking.')+'</div>';
+  scShowRes();
+}
+function scShowRes(){
+  var inp=$('#sc-pick'),box=$('#sc-res');if(!inp||!box)return;
+  var q=inp.value.trim();if(!q||document.activeElement!==inp){box.hidden=true;inp.setAttribute('aria-expanded','false');return}
+  var m=trMatches(q);
+  box.innerHTML=m.length?m.map(function(r){var t=!!SC.docs[scKey(r.id)];return '<button type="button" role="option" data-sadd="'+r.id+'"'+(t?' disabled':'')+'><b>'+esc(r.program)+'</b><small>'+esc(r.status)+' &middot; '+esc(r.admin.slice(0,70))+' &middot; '+esc(where(r))+(t?' &middot; already on the scorecard':'')+'</small></button>'}).join(''):'<div class="none">No program matches that search.</div>';
+  box.hidden=false;inp.setAttribute('aria-expanded','true');
+}
+function scPickAdd(id){
+  if(!TR.col){SC.msg='Saving is not available here. Open this page from your Claude account to use the scorecard.';scRender();return}
+  SC.msg='';scAdd(id).then(function(){var inp=$('#sc-pick');inp.value='';$('#sc-res').hidden=true;inp.setAttribute('aria-expanded','false');scRender()})}
+function scSaveCfg(){
+  if(!TR.col)return;var crit=[];
+  for(var i=0;i<5;i++){var q=function(f){var e=document.querySelector('#sc-cfg [data-cf="'+f+'"][data-i="'+i+'"]');return e?e.value:''};
+    var w=parseFloat(q('w'));crit.push({n:q('n').trim().slice(0,40),h:q('h').trim().slice(0,140),w:isFinite(w)?Math.max(0,Math.min(5,w)):1})}
+  TR.col.doc('cfg').set({crit:crit,updated:Date.now(),updatedBy:TR.me||''}).catch(scFail)}
+function scBind(){
+  var pick=$('#sc-pick');
+  pick.addEventListener('input',scShowRes);pick.addEventListener('focus',scShowRes);
+  pick.addEventListener('keydown',function(e){if(e.key==='Escape'){$('#sc-res').hidden=true;return}if(e.key==='Enter'){e.preventDefault();$('#sc-addbtn').click()}});
+  $('#sc-res').addEventListener('mousedown',function(e){e.preventDefault()});
+  $('#sc-res').addEventListener('click',function(e){var b=e.target.closest('[data-sadd]');if(b&&!b.disabled)scPickAdd(+b.dataset.sadd)});
+  document.addEventListener('click',function(e){if(!e.target.closest('#v-scorecard .trk-find'))$('#sc-res').hidden=true});
+  pick.addEventListener('blur',function(){setTimeout(function(){$('#sc-res').hidden=true},120)});
+  $('#sc-addbtn').addEventListener('click',function(){var m=trMatches(pick.value.trim()).filter(function(r){return !SC.docs[scKey(r.id)]});
+    if(!m.length){SC.msg=pick.value.trim()?'No unscored program matches that search.':'Type part of a program name, agency, or place first.';scRender();return}
+    scPickAdd(m[0].id)});
+  $('#sc-addtr').addEventListener('click',function(){
+    var ids=Object.keys(TR.docs).map(function(k){return TR.docs[k].pid}).filter(function(i){return byId[i]&&!SC.docs[scKey(i)]});
+    if(!ids.length){SC.msg='Everything in the tracker is already on the scorecard.';scRender();return}
+    SC.msg='';Promise.all(ids.map(scAdd)).then(scRender)});
+  $('#sc-sum').addEventListener('click',function(e){var b=e.target.closest('[data-sc-band]');if(!b)return;SC.fBand=b.dataset.scBand;scRender()});
+  var el=$('#sc');
+  el.addEventListener('click',function(e){var t;
+    if((t=e.target.closest('[data-sc]'))){var id=+t.dataset.pid,k='c'+t.dataset.ci,v=+t.dataset.sc,d=SC.docs[scKey(id)],f={};f[k]=(d&&+d[k]===v)?0:v;SC.msg='';scSet(id,f);return}
+    if((t=e.target.closest('[data-sremove]'))){var rid=t.dataset.sremove;if(SC.armed===rid){SC.armed='';scRemove(+rid)}else{SC.armed=rid;scRender()}}});
+  el.addEventListener('change',function(e){var t=e.target.closest('[data-sf]');if(!t)return;var f={};f[t.dataset.sf]=t.value;scSet(+t.dataset.pid,f)});
+  el.addEventListener('focusout',function(){setTimeout(function(){if(SC.pending)scRender()},50)});
+  var cfg=$('#sc-cfg');
+  cfg.addEventListener('change',function(e){if(e.target.closest('[data-cf]'))scSaveCfg()});
+  cfg.addEventListener('click',function(e){if(e.target.id==='sc-cfgreset'&&TR.col)TR.col.doc('cfg').set({crit:[],updated:Date.now(),updatedBy:TR.me||''}).catch(scFail)});
+  cfg.addEventListener('focusout',function(){setTimeout(function(){if(SC.pending)scRender()},50)});
+}
+
+/* ===== hide programs the team does not care about (shared, saved in the board database as docs 'h'+id) ===== */
+var HID_WHY=['Not relevant to our sites','We do not qualify','Duplicate of another program','Already ended or closed for good','Other'];
+function hidDetail(r){
+  var h=HID[r.id];
+  if(h)return 'Hidden from the board by '+esc(trName(h.by))+(h.at?' on '+fmt(new Date(h.at)):'')+(h.why?'. Reason: '+esc(h.why):'')+'. <button type="button" class="linkbtn" data-hrestore="'+r.id+'"'+(TR.col?'':' disabled')+'>Restore to the board</button>';
+  if(!TR.col)return '<span style="color:var(--muted)">Saving is not available in this view. Open the board from your Claude account to hide programs.</span>';
+  if(HV.open===r.id)return '<div class="hid-form"><select id="hid-why" aria-label="Reason">'+HID_WHY.map(function(w){return '<option>'+esc(w)+'</option>'}).join('')+'</select> <input id="hid-note" maxlength="120" placeholder="Note (optional)" aria-label="Note"> <button type="button" class="linkbtn" data-hgo="'+r.id+'">Hide for the whole team</button> <button type="button" class="linkbtn" data-hcancel="1">Cancel</button></div>';
+  return '<button type="button" class="linkbtn" data-hopen="'+r.id+'">Hide this program&hellip;</button> <span style="color:var(--muted)">Removes it from the board, map, Schedule, and counts for everyone. It stays in the database and you can restore it any time.</span>';
+}
+function isAlt(r){var o=FOV[r.id];return o!==undefined?o:r.fuel==='alt'}
+function hidSet(hd,fv){
+  var a=Object.keys(HID).sort().join(',')+'|'+Object.keys(FOV).sort().map(function(k){return k+FOV[k]}).join(',');
+  HID=hd;FOV=fv||{};
+  var b=Object.keys(HID).sort().join(',')+'|'+Object.keys(FOV).sort().map(function(k){return k+FOV[k]}).join(',');
+  if(!ALL.length)return;
+  var nd=ALL.filter(function(r){return !HID[r.id]&&!isAlt(r)}),na=ALL.filter(function(r){return !HID[r.id]&&isAlt(r)});
+  if(a===b&&nd.length===data.length&&na.length===ALT.length)return;
+  data=nd;ALT=na;
+  renderTicker();renderRail();renderMarkets();renderChanges();renderAbout();schRefresh();
+  if(MP.ready&&MP.hit){MP.hit.forEach(function(x,i){if(!x.m)return;var lv=!!localLive(x.m);if(lv!==!!x.live){var e=MP.els.mk[i];if(e){e.sz+=lv?0.6:-0.6;e.live=lv;e.el.setAttribute('class','mp-mk '+(lv?'on':'off'))}x.live=lv}});mpApply();mpPanel()}
+}
+function altWith(fn){var d=data;data=ALT;try{return fn()}finally{data=d}}
+function fuelDetail(r){
+  var alt=isAlt(r),h='';
+  if(alt)h+='Shown in the hydrogen, natural gas, and other fuels group. '+(r.fuelNote?esc(r.fuelNote)+' ':'');
+  else h+='Shown with the main board. ';
+  if(!TR.col)return h;
+  return h+'<button type="button" class="linkbtn" data-fmove="'+r.id+'" data-fto="'+(alt?'main':'alt')+'">'+(alt?'Move to the main board':'Move to hydrogen, natural gas, and other fuels')+'</button>';
+}
+function fuelWrite(id,toAlt){
+  if(!TR.col)return;
+  var base=byId[id].fuel==='alt';
+  var p=(toAlt===base)?TR.col.doc('f'+id).delete():TR.col.doc('f'+id).set({pid:+id,alt:!!toAlt,by:TR.me||'',at:Date.now()});
+  p.catch(trFail);
+}
+function hidWrite(id,on,why){
+  if(!TR.col)return;
+  var p=on?TR.col.doc('h'+id).set({pid:+id,by:TR.me||'',at:Date.now(),why:why||''}):TR.col.doc('h'+id).delete();
+  p.catch(trFail);
+}
+document.addEventListener('click',function(e){var b;
+  if(b=e.target.closest('[data-hopen]')){HV.open=+b.dataset.hopen;renderList();return}
+  if(e.target.closest('[data-hcancel]')){HV.open=0;renderList();return}
+  if(b=e.target.closest('[data-hgo]')){var w=($('#hid-why')||{}).value||'',n=(($('#hid-note')||{}).value||'').trim();HV.open=0;hidWrite(+b.dataset.hgo,true,w+(n?' - '+n:''));return}
+  if(b=e.target.closest('[data-hrestore]')){if(!b.disabled)hidWrite(+b.dataset.hrestore,false);return}
+  if(b=e.target.closest('[data-fmove]')){fuelWrite(+b.dataset.fmove,b.dataset.fto==='alt');return}
+});
+/* ===== schedule: calendar and list of every dated program event ===== */
+var EVT={deadline:'Due',opens:'Opens',ends:'Ends',milestone:'Milestone',task:'Our next step'};
+var MONF=['January','February','March','April','May','June','July','August','September','October','November','December'];
+var DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+var SCH={y:0,m:0,sel:'',view:'cal',q:'',level:'',state:'',hide:{},past:false,hz:0,alt:false,ev:[],ready:false};
+function p2(n){return (n<10?'0':'')+n}
+function ymd(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
+function evDays(e){return Math.round((pd(e.d)-today())/864e5)}
+function schBuild(){
+  var ev=[],seen={};
+  var add=function(e){var k=e.r.id+'|'+e.t+'|'+(e.d||e.mo);if(seen[k])return;seen[k]=1;ev.push(e)};
+  data.concat(ALT).forEach(function(r){var al=isAlt(r);
+    if(r.deadline&&(r.dltype==='deadline'||r.dltype==='opens'))add({r:r,alt:al,t:r.dltype==='opens'?'opens':'deadline',d:r.deadline,mo:'',n:r.dlnote||'',tent:false});
+    (r.events||[]).forEach(function(e){add({r:r,alt:al,t:e.t,d:e.d.length===10?e.d:'',mo:e.d.length===7?e.d:'',n:e.n||'',tent:!!e.tent})});
+  });
+  if(typeof TR!=='undefined'&&TR.docs)Object.keys(TR.docs).forEach(function(k){var x=TR.docs[k],r=byId[x.pid];
+    if(r&&x.nextDate&&/^\d{4}-\d{2}-\d{2}$/.test(x.nextDate))ev.push({r:r,t:'task',d:x.nextDate,mo:'',n:x.nextStep||'Next step',tent:false})});
+  SCH.ev=ev;
+}
+function schOK(e){
+  var r=e.r;
+  if(SCH.hide[e.t])return false;
+  if(e.alt&&!SCH.alt)return false;
+  if(SCH.level&&lvlOf(r)!==SCH.level)return false;
+  if(SCH.state){var nat=r.markets.length===1&&r.markets[0]==='All markets';
+    if(SCH.state==='US'){if(!nat)return false}else if(!nat&&!recStates(r)[SCH.state])return false}
+  if(SCH.q){var hay=(r.program+' '+r.admin+' '+r.markets.join(' ')+' '+r.state+' '+e.n).toLowerCase();
+    var ps=SCH.q.toLowerCase().split(/\s+/).filter(Boolean);for(var i=0;i<ps.length;i++){if(hay.indexOf(ps[i])<0)return false}}
+  return true;
+}
+function schList(){return SCH.ev.filter(schOK)}
+function evSort(a,b){var x=(a.d||a.mo+'-99'),y=(b.d||b.mo+'-99');if(x!==y)return x<y?-1:1;if(a.t!==b.t)return a.t==='deadline'?-1:b.t==='deadline'?1:0;return a.r.program.localeCompare(b.r.program)}
+function gcalUrl(e){
+  var a=pd(e.d),b=new Date(a.getFullYear(),a.getMonth(),a.getDate()+1);
+  var c=function(d){return d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())};
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(EVT[e.t]+': '+e.r.program)+'&dates='+c(a)+'/'+c(b)+'&details='+encodeURIComponent([e.n,e.r.admin,e.r.url].filter(Boolean).join('\n'));
+}
+function schClip(s,n){s=String(s);return s.length>n?s.slice(0,n).replace(/\s+\S*$/,'')+'\u2026':s}
+function schItem(e){
+  var r=e.r,dt=e.d?pd(e.d):null,n=dt?evDays(e):null;
+  var soon=e.t==='deadline'&&n!==null&&n>=0&&n<=7;
+  var when=dt?(n===0?'Today':n===1?'Tomorrow':n>0?'In '+n+' days':Math.abs(n)+(Math.abs(n)===1?' day ago':' days ago')):(e.tent?'Projected':'Day not set');
+  var mon=dt?dt.getMonth():(+e.mo.slice(5,7)-1);
+  var cal=dt&&e.t!=='task'?'<a href="'+esc(gcalUrl(e))+'" target="_blank" rel="noopener">Add to Google Calendar &#8599;</a>':'';
+  var ap=(e.t==='deadline'||e.t==='opens')&&r.url&&/^https?:\/\//.test(r.url)&&r.status!=='Closed'&&r.status!=='Ended'?'<a href="'+esc(r.url)+'" target="_blank" rel="noopener">Program page &#8599;</a>':'';
+  return '<div class="sch-it t-'+e.t+(soon?' soon':'')+(n!==null&&n<0?' past':'')+'">'+
+   '<div class="sch-dt"><b>'+(dt?dt.getDate():'&ndash;')+'</b><span>'+MON[mon]+'</span></div>'+
+   '<div class="sch-bd"><div class="sch-l1"><span class="sch-ty2">'+EVT[e.t]+(e.tent?' (projected)':'')+'</span>'+pill(r.status)+oddsTag(r)+trBadge(r)+'</div>'+
+   '<b class="sch-nm">'+esc(r.program)+'</b>'+
+   '<div class="sch-sub">'+esc(r.admin)+' &middot; '+esc(where(r))+'</div>'+
+   (e.n?'<div class="sch-nt">'+esc(e.n)+'</div>':'')+
+   '<div class="sch-sub">'+esc(schClip(shortAmt(r.amount),150))+'</div>'+
+   '<div class="sch-act"><span class="sch-when">'+when+'</span><button type="button" class="linkbtn" data-goto="'+r.id+'">Open on board</button>'+ap+cal+'</div></div></div>';
+}
+function schSummary(){
+  var all=SCH.ev.filter(function(e){return e.t==='deadline'&&e.d&&!e.alt}),up=all.filter(function(e){return evDays(e)>=0});
+  var n7=up.filter(function(e){return evDays(e)<=7}).length,n30=up.filter(function(e){return evDays(e)<=30}).length;
+  var withDl={};all.forEach(function(e){withDl[e.r.id]=1});
+  var live=data.filter(isLive),nodate=live.filter(function(r){return !withDl[r.id]}).length;
+  var tile=function(att,n,l,c){return '<button type="button" class="kpi" style="--c:'+c+'" '+att+'><span class="n">'+n+'</span><span class="l">'+l+'</span></button>'};
+  $('#sch-tiles').innerHTML=tile('data-shz="7"',n7,'Due in 7 days','var(--s-closed)')+tile('data-shz="30"',n30,'Due in 30 days','var(--s-upcoming)')+
+    tile('data-shz="0" data-sv="list"',up.length,'Deadlines ahead','var(--blue)')+tile('data-sbrd="1"',nodate,'Open with no fixed deadline','var(--s-open)');
+}
+function schStrip(list){
+  var cnt={};list.forEach(function(e){var k=(e.d||e.mo).slice(0,7);cnt[k]=(cnt[k]||0)+1});
+  var t=today(),h='<div class="sch-nav" style="margin:0 0 6px"><button type="button" class="ic" data-syr="-1" aria-label="Previous year">&lsaquo;</button><b style="font:800 15px var(--f-display)">'+SCH.y+'</b><button type="button" class="ic" data-syr="1" aria-label="Next year">&rsaquo;</button></div><div class="sch-strip">';
+  for(var m=0;m<12;m++){var k=SCH.y+'-'+p2(m+1),n=cnt[k]||0,cur=(t.getFullYear()===SCH.y&&t.getMonth()===m);
+    h+='<button type="button" class="sch-m'+(n?'':' z')+(cur?' cur':'')+'" data-sm="'+m+'" aria-pressed="'+(SCH.m===m)+'" aria-label="'+MONF[m]+' '+SCH.y+': '+n+' dated items"><span>'+MON[m]+'</span><b>'+n+'</b></button>'}
+  $('#sch-strip').innerHTML=h+'</div>';
+}
+function schCal(list){
+  var y=SCH.y,m=SCH.m,first=new Date(y,m,1),dim=new Date(y,m+1,0).getDate(),rows=Math.ceil((first.getDay()+dim)/7);
+  var by={};list.forEach(function(e){if(e.d){(by[e.d]=by[e.d]||[]).push(e)}});
+  var t=ymd(today()),h='<div class="card sch-cal"><div class="sch-dow">'+DOW.map(function(d){return '<span>'+d+'</span>'}).join('')+'</div><div class="sch-grid">';
+  for(var i=0;i<rows*7;i++){
+    var d=new Date(y,m,1-first.getDay()+i),k=ymd(d),es=(by[k]||[]).slice().sort(evSort),out=d.getMonth()!==m;
+    var chips=es.slice(0,3).map(function(e){var soon=e.t==='deadline'&&evDays(e)>=0&&evDays(e)<=7;return '<span class="sch-chip t-'+e.t+(soon?' soon':'')+'" title="'+esc(EVT[e.t]+': '+e.r.program)+'">'+esc(e.r.program.length>34?e.r.program.slice(0,33)+'\u2026':e.r.program)+'</span>'}).join('');
+    h+='<button type="button" class="sch-day'+(out?' out':'')+(k===t?' today':'')+(k===SCH.sel?' sel':'')+(k<t?' past':'')+'" data-sday="'+k+'" aria-label="'+fmt(d)+': '+es.length+(es.length===1?' item':' items')+'"><span class="n">'+d.getDate()+'</span><span class="sch-dots">'+chips+'</span>'+(es.length>3?'<span class="sch-more">+'+(es.length-3)+' more</span>':'')+'</button>';
+  }
+  return h+'</div></div>';
+}
+function schAgenda(list){
+  var ym=SCH.y+'-'+p2(SCH.m+1),h='<div class="card"><div class="sch-agh"><span>'+(SCH.sel?fmt(pd(SCH.sel)):MONF[SCH.m]+' '+SCH.y)+'</span>'+(SCH.sel?'<button type="button" class="linkbtn" data-sday="">Show whole month</button>':'')+'</div>';
+  var es=list.filter(function(e){return SCH.sel?e.d===SCH.sel:(e.d||e.mo).slice(0,7)===ym}).sort(evSort);
+  if(!es.length)return h+'<div class="sch-empty">'+(SCH.sel?'Nothing is dated on this day.':'Nothing is dated in '+MONF[SCH.m]+'. Pick another month above, or switch to the list to see what is coming.')+'</div></div>';
+  var last='';es.forEach(function(e){var k=e.d||('m'+e.mo);
+    if(k!==last){last=k;h+='<div class="sch-dayh"><span>'+(e.d?DOW[pd(e.d).getDay()]+', '+fmt(pd(e.d)):'Day not set for '+MONF[+e.mo.slice(5,7)-1])+'</span></div>'}
+    h+=schItem(e)});
+  return h+'</div>';
+}
+function schListView(list){
+  var t=ymd(today()),es=list.filter(function(e){
+    if(!SCH.past&&((e.d&&e.d<t)||(!e.d&&e.mo<t.slice(0,7))))return false;
+    if(SCH.hz){if(!e.d)return false;var n=evDays(e);if(n<0||n>SCH.hz)return false}
+    return true}).sort(evSort);
+  var h='';
+  if(SCH.hz)h+='<div style="margin-bottom:10px"><span class="sch-hz">Next '+SCH.hz+' days<button type="button" class="linkbtn" data-shz="0">Clear</button></span></div>';
+  if(!es.length)return h+'<div class="card"><div class="sch-empty">No dated items match. Clear a filter or widen the dates.</div></div>';
+  h+='<div class="card">';var lm='',ld='';
+  es.forEach(function(e){var k=(e.d||e.mo).slice(0,7);
+    if(k!==lm){lm=k;ld='';var c=es.filter(function(x){return (x.d||x.mo).slice(0,7)===k}).length;h+='<div class="sch-mh" id="sch-mh-'+k+'">'+MONF[+k.slice(5,7)-1]+' '+k.slice(0,4)+' <small style="color:var(--muted);font:600 12px var(--f-body)">'+c+(c===1?' item':' items')+'</small></div>'}
+    var dk=e.d||'m';if(dk!==ld){ld=dk;if(!e.d)h+='<div class="sch-dayh"><span>Day not set</span></div>'}
+    h+=schItem(e)});
+  return h+'</div>';
+}
+function schSync(){
+  document.querySelectorAll('#sch-viewseg [data-sv]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.sv===SCH.view?'true':'false')});
+  document.querySelectorAll('#sch-lvlseg [data-slvl]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.slvl===SCH.level?'true':'false')});
+  $('#sch-past-w').hidden=SCH.view!=='list';
+  var mn=$('#sch-month');if(mn)mn.textContent=MONF[SCH.m]+' '+SCH.y;
+  $('#sch-calnav').hidden=SCH.view!=='cal';$('#sch-strip').hidden=SCH.view!=='cal';
+}
+function schRender(){
+  if(!SCH.ready)return;
+  var list=schList();
+  schSummary();schSync();
+  var fut=list.filter(function(e){return e.d&&e.d>=ymd(today())&&e.t!=='task'}).length;
+  $('#sch-ics').disabled=!fut;$('#sch-ics').textContent='Add '+fut+' upcoming to my calendar (.ics)';
+  if(SCH.view==='cal'){schStrip(list);$('#sch-main').className='sch-main';$('#sch-main').innerHTML=schCal(list)+'<div class="sch-side">'+schAgenda(list)+'</div>'}
+  else{$('#sch-main').className='';$('#sch-main').innerHTML=schListView(list)}
+  $('#sch-foot').innerHTML='<span>Only programs with a stated date appear here. The rest take applications until funds run out or show no date on the program page. Dates come from the Dec 14, 2026 refresh and the Dec 16 Texas update, so confirm on the program page before you plan around one.</span><button type="button" class="linkbtn" data-sbrd="1">See open programs on the board</button>';
+}
+function icsEsc(s){return String(s==null?'':s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n')}
+function icsFold(l){var o=[];while(l.length>72){o.push(l.slice(0,72));l=' '+l.slice(72)}o.push(l);return o.join('\r\n')}
+function schIcs(){
+  var t=ymd(today()),es=schList().filter(function(e){return e.d&&e.d>=t&&e.t!=='task'}).sort(evSort);
+  if(!es.length)return;
+  var now=new Date(),st=now.getUTCFullYear()+p2(now.getUTCMonth()+1)+p2(now.getUTCDate())+'T'+p2(now.getUTCHours())+p2(now.getUTCMinutes())+p2(now.getUTCSeconds())+'Z';
+  var c=function(d){return d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())};
+  var L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Gateway Fleets//Incentives Board//EN','CALSCALE:GREGORIAN','X-WR-CALNAME:Gateway incentive dates'];
+  es.forEach(function(e){var a=pd(e.d),b=new Date(a.getFullYear(),a.getMonth(),a.getDate()+1);
+    L.push('BEGIN:VEVENT','UID:'+e.r.id+'-'+e.t+'-'+e.d+'@gateway-incentives','DTSTAMP:'+st,'DTSTART;VALUE=DATE:'+c(a),'DTEND;VALUE=DATE:'+c(b),
+      'SUMMARY:'+icsEsc(EVT[e.t]+': '+e.r.program),'DESCRIPTION:'+icsEsc([e.n,e.r.admin,shortAmt(e.r.amount),e.r.url].filter(Boolean).join('\n')),'END:VEVENT')});
+  L.push('END:VCALENDAR');
+  var txt=L.map(icsFold).join('\r\n')+'\r\n';
+  var fn='gateway-incentive-dates.ics',blob=new Blob([txt],{type:'text/calendar'});
+  var go=(window.claude&&window.claude.use)?window.claude.use('downloads'):Promise.resolve(null);
+  go.then(function(dl){
+    if(!dl||!dl.save)throw new Error('none');
+    return dl.save({filename:fn,data:blob}).catch(function(e){if(e&&e.code==='not_granted')return;return dl.save({filename:fn,data:txt})});
+  }).catch(function(){
+    try{var u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000)}catch(err){}
+  });
+}
+function schInit(){
+  if(SCH.ready)return;
+  var t=today();SCH.y=t.getFullYear();SCH.m=t.getMonth();SCH.ready=true;
+  var stOpts=Object.keys(ST_NAMES).sort(function(a,b){return ST_NAMES[a].localeCompare(ST_NAMES[b])});
+  $('#sch-state').innerHTML='<option value="">All places</option><option value="US">National only</option>'+stOpts.map(function(k){return '<option value="'+k+'">'+esc(ST_NAMES[k])+'</option>'}).join('');
+  $('#sch-ty').innerHTML=Object.keys(EVT).map(function(k){return '<label class="t-'+k+'"><input type="checkbox" data-sty="'+k+'" checked><i class="sch-dot"></i>'+EVT[k]+'</label>'}).join('');
+  var root=$('#v-schedule');
+  root.addEventListener('click',function(e){
+    var b;
+    if(b=e.target.closest('[data-sday]')){SCH.sel=(b.dataset.sday&&b.dataset.sday===SCH.sel)?'':b.dataset.sday;if(SCH.sel){var d=pd(SCH.sel);SCH.y=d.getFullYear();SCH.m=d.getMonth()}schRender();return}
+    if(b=e.target.closest('[data-sm]')){SCH.m=+b.dataset.sm;SCH.sel='';schRender();return}
+    if(b=e.target.closest('[data-syr]')){SCH.y+=+b.dataset.syr;SCH.sel='';schRender();return}
+    if(b=e.target.closest('[data-snav]')){var a=b.dataset.snav,d=new Date(SCH.y,SCH.m+(a==='prev'?-1:a==='next'?1:0),1);if(a==='today'){d=today()}SCH.y=d.getFullYear();SCH.m=d.getMonth();SCH.sel=a==='today'?ymd(today()):'';schRender();return}
+    if(b=e.target.closest('[data-shz]')){SCH.hz=+b.dataset.shz;SCH.view='list';schRender();return}
+    if(b=e.target.closest('[data-sv]')){SCH.view=b.dataset.sv;schRender();return}
+    if(b=e.target.closest('[data-slvl]')){SCH.level=b.dataset.slvl;schRender();return}
+    if(b=e.target.closest('[data-sbrd]')){resetFilters();F.status={Open:1,Rolling:1};syncControls();render();showView('board');return}
+    if(e.target.closest('#sch-ics')){schIcs();return}
+    if(e.target.closest('#sch-clear')){SCH.q='';SCH.level='';SCH.state='';SCH.hide={};SCH.hz=0;$('#sch-q').value='';$('#sch-state').value='';document.querySelectorAll('[data-sty]').forEach(function(c){c.checked=true});schRender()}
+  });
+  $('#sch-q').addEventListener('input',function(){SCH.q=this.value;schRender()});
+  $('#sch-state').addEventListener('change',function(){SCH.state=this.value;schRender()});
+  $('#sch-past').addEventListener('change',function(){SCH.past=this.checked;schRender()});
+  $('#sch-alt').addEventListener('change',function(){SCH.alt=this.checked;schRender()});
+  root.addEventListener('change',function(e){var c=e.target.closest('[data-sty]');if(c){if(c.checked)delete SCH.hide[c.dataset.sty];else SCH.hide[c.dataset.sty]=1;schRender()}});
+  schBuild();schRender();
+}
+function schRefresh(){if(!SCH.ready)return;schBuild();schRender()}
+
+/* ===== map ===== */
+/*CORE*/
+var ST_NAMES={AK:'Alaska',HI:'Hawaii',AL:'Alabama',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',DC:'District of Columbia',FL:'Florida',GA:'Georgia',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming'};
+var NAME_LIST=Object.keys(ST_NAMES).map(function(k){return [ST_NAMES[k],k]}).sort(function(a,b){return b[0].length-a[0].length});
+var MKT_ST={},PSEUDO={},TRACKED={},OTHER={};REG0.forEach(function(g){g[1].forEach(function(m){MKT_ST[m[0]]=m[1];if(g[0]==='Other states'){PSEUDO[m[0]]=m[1];OTHER[m[1]]=1}else TRACKED[m[1]]=1})});
+REG2.forEach(function(m){MKT_ST[m[0]]=m[1]});
+var OFFMAP={AK:1,HI:1};
+var LOCAL_LAYERS={'Local or regional':1,'Federal pass-through':1,'Utility make-ready or rebate':1,'Utility EV rate or demand relief':1};
+function recStates(r){
+  var s={},txt=String(r.state||'');
+  NAME_LIST.forEach(function(n){if(txt.indexOf(n[0])>=0){s[n[1]]=1;txt=txt.split(n[0]).join(' ')}});
+  txt.replace(/\b[A-Z]{2}\b/g,function(m){if(ST_NAMES[m])s[m]=1;return m});
+  if(!Object.keys(s).length){r.markets.forEach(function(m){if(MKT_ST[m])s[MKT_ST[m]]=1})}
+  return s;
+}
+function miles(a,b,c,d){var R=3958.8,p=Math.PI/180,x=(c-a)*p,y=(d-b)*p*Math.cos((a+c)/2*p);return R*Math.sqrt(x*x+y*y)}
+function statusRank(r){return STATUSES.indexOf(r.status)}
+function sortRecs(a,b){if(statusRank(a)!==statusRank(b))return statusRank(a)-statusRank(b);var xa=a.deadline?pd(a.deadline).getTime():1e15,xb=b.deadline?pd(b.deadline).getTime():1e15;if(xa!==xb)return xa-xb;return a.program.localeCompare(b.program)}
+/* Everything the panel shows for a point. recs: program records; MK: {market:[lat,lon]}; places: list of reference places. */
+function lookupAt(lat,lon,st,radius,recs,MK,places){
+  var near=Object.keys(MK).map(function(m){return {m:m,d:miles(lat,lon,MK[m][0],MK[m][1])}}).sort(function(a,b){return a.d-b.d});
+  var inR={};near.forEach(function(n){if(n.d<=radius)inR[n.m]=n.d});
+  var site=null;(places||[]).forEach(function(p){if(miles(lat,lon,p.lat,p.lon)<=20&&(!site||miles(lat,lon,p.lat,p.lon)<miles(lat,lon,site.lat,site.lon)))site=p});
+  if(site&&site.alias){site=places.filter(function(p){return p.id===site.alias})[0]||site}
+  var ex={};if(site&&site.exclude)site.exclude.forEach(function(i){ex[i]=1});
+  var out={st:st,near:near.slice(0,3),inR:inR,site:site,fed:[],state:[],local:[],excluded:[],otherState:[]};
+  recs.forEach(function(r){
+    var nat=r.markets.length===1&&r.markets[0]==='All markets';
+    if(r.layer==='National or federal'){out.fed.push(r);return}
+    if(r.layer==='State'){if(st&&recStates(r)[st])out.state.push(r);return}
+    if(nat||!LOCAL_LAYERS[r.layer])return;
+    var hit=r.markets.some(function(m){return inR[m]!==undefined||(PSEUDO[m]&&PSEUDO[m]===st)});
+    if(r.areas&&r.areas.length){var okA=r.areas.some(function(id){var p=(places||[]).filter(function(q){return q.id===id})[0];return p&&miles(lat,lon,p.lat,p.lon)<=25});if(!okA)return}
+    if(!hit&&!(r.areas&&r.areas.length))return;
+    if(ex[r.id]){out.excluded.push(r);return}
+    var rs=recStates(r);if(st&&Object.keys(rs).length&&!rs[st]){out.otherState.push(r);return}
+    out.local.push(r);
+  });
+  ['fed','state','local'].forEach(function(k){out[k].sort(sortRecs)});
+  return out;
+}
+/*ENDCORE*/
+var MP={open:{},ready:false,loading:false,sel:null,radius:50,liveOnly:false,k:1,tx:0,ty:0,W:960,H:600,states:null,places:null,MK:null,feats:null,els:{}};
+function getJson(u){return fetch(u).then(function(r){if(!r.ok)throw new Error(u+' '+r.status);return r.json()})}
+function decodeStates(raw){
+  return Object.keys(raw).map(function(ab){
+    var polys=raw[ab].map(function(poly){return poly.map(function(f){var x=0,y=0,ring=[];for(var i=0;i<f.length;i+=2){if(i===0){x=f[0];y=f[1]}else{x+=f[i];y+=f[i+1]}ring.push([x/100,y/100])}return ring})});
+    return {id:ab,polys:polys};
+  });
+}
+function inRing(ring,lon,lat){var c=false;for(var i=0,j=ring.length-1;i<ring.length;j=i++){var a=ring[i],b=ring[j];if((a[1]>lat)!==(b[1]>lat)&&lon<(b[0]-a[0])*(lat-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
+function liveCountFor(m){return data.filter(function(r){return r.markets.indexOf(m)>=0&&isLive(r)}).length}
+function localLive(m){var st=MKT_ST[m];return data.filter(function(r){return LOCAL_LAYERS[r.layer]&&isLive(r)&&(r.markets.indexOf(m)>=0||r.markets.some(function(x){return PSEUDO[x]&&PSEUDO[x]===st}))}).length}
+function stateAt(lat,lon){
+  if(!MP.feats)return null;
+  for(var i=0;i<MP.feats.length;i++){var f=MP.feats[i];for(var p=0;p<f.polys.length;p++){if(inRing(f.polys[p][0],lon,lat))return f.id}}
+  return null;
+}
+/* Albers equal-area conic, standard parallels 29.5 and 45.5 (the usual U.S. map). */
+function mkProj(feats,W,H){
+  var d=Math.PI/180,p1=29.5*d,p2=45.5*d,p0=37.5*d,l0=-96*d;
+  var n=(Math.sin(p1)+Math.sin(p2))/2,C=Math.cos(p1)*Math.cos(p1)+2*n*Math.sin(p1),r0=Math.sqrt(C-2*n*Math.sin(p0))/n;
+  function raw(lon,lat){var r=Math.sqrt(C-2*n*Math.sin(lat*d))/n,t=n*(lon*d-l0);return [r*Math.sin(t),r0-r*Math.cos(t)]}
+  var xs=[],ys=[];feats.forEach(function(f){f.polys.forEach(function(P){P[0].forEach(function(pt){var q=raw(pt[0],pt[1]);xs.push(q[0]);ys.push(q[1])})})});
+  var x0=Math.min.apply(null,xs),x1=Math.max.apply(null,xs),y0=Math.min.apply(null,ys),y1=Math.max.apply(null,ys);
+  var s=Math.min((W-16)/(x1-x0),(H-16)/(y1-y0)),ox=(W-(x1-x0)*s)/2,oy=(H-(y1-y0)*s)/2;
+  function fwd(lon,lat){var q=raw(lon,lat);return [ox+(q[0]-x0)*s,oy+(y1-q[1])*s]}
+  function inv(x,y){var X=(x-ox)/s+x0,Y=y1-(y-oy)/s,dy=r0-Y,r=Math.sqrt(X*X+dy*dy)*(n<0?-1:1),t=Math.atan2(X,dy),lat=Math.asin((C-r*r*n*n)/(2*n))/d,lon=(l0+t/n)/d;return [lon,lat]}
+  return {fwd:fwd,inv:inv};
+}
+function ringPath(ring){var s='';for(var i=0;i<ring.length;i++){var q=MP.proj.fwd(ring[i][0],ring[i][1]);s+=(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)}return s+'Z'}
+function circlePath(lat,lon,mi){var d=Math.PI/180,R=3958.8,a=mi/R,pts=[],la=lat*d,lo=lon*d;
+  for(var i=0;i<=72;i++){var b=i/72*2*Math.PI,la2=Math.asin(Math.sin(la)*Math.cos(a)+Math.cos(la)*Math.sin(a)*Math.cos(b)),lo2=lo+Math.atan2(Math.sin(b)*Math.sin(a)*Math.cos(la),Math.cos(a)-Math.sin(la)*Math.sin(la2));var q=MP.proj.fwd(lo2/d,la2/d);pts.push((i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1))}
+  return pts.join('')+'Z'}
+function mpRowHtml(r,dim){
+  var d=r.deadline&&r.dltype==='deadline'?'<small><b>'+fmt(pd(r.deadline))+'</b>'+cd(r)+' '+esc(r.dlnote||'')+'</small>':r.deadline?'<small>'+esc(fmt(pd(r.deadline)))+' '+esc(r.dlnote||'')+'</small>':'<small>'+esc((r.dates||'No date stated').slice(0,140))+'</small>';
+  return '<div class="mp-rw"><button type="button" class="mp-r'+(dim?' dim':'')+'" data-goto="'+r.id+'">'+pill(r.status)+' <span class="tag">'+esc(LAYERS[r.layer]||r.layer)+'</span>'+oddsTag(r)+(r.verified?'':'<span class="tag" title="Not confirmed on an official page in the latest refresh">unconfirmed</span>')+'<b>'+esc(r.program)+'</b><small>'+esc(r.admin)+' &middot; '+esc(shortAmt(r.amount).slice(0,120))+'</small>'+d+'</button>'+applyLink(r)+'</div>';
+}
+function mpTier(key,title,recs,why,empty){
+  var shown=MP.liveOnly?recs.filter(isLive):recs;
+  var live=recs.filter(isLive).length;
+  var h='<details class="mp-tier" data-tier="'+key+'"'+(MP.open[key]?' open':'')+'><summary class="mp-th"><h4>'+title+'</h4><span class="mp-sp">'+recs.length+' tracked &middot; '+live+' open or rolling'+(live?' &middot; avg odds '+Math.round(recs.filter(isLive).reduce(function(s,r){return s+oddsOf(r).score},0)/live):'')+'</span></summary>';
+  if(why)h+='<div class="mp-why">'+why+'</div>';
+  if(!recs.length)h+='<div class="mp-empty">'+empty+'</div>';
+  else if(!shown.length)h+='<div class="mp-empty">None open or rolling here. Turn off the filter to see closed and other programs.</div>';
+  else h+=shown.map(function(r){return mpRowHtml(r,!isLive(r))}).join('');
+  return h+'</details>';
+}
+function mpCluster(s){var cl=null;if(!MP.sites)return null;Object.keys(MP.MK).forEach(function(m){if(!MP.sites[m])return;var d=miles(s.lat,s.lon,MP.MK[m][0],MP.MK[m][1]);if(d<=25&&(!cl||d<cl.d))cl={m:m,d:d,si:MP.sites[m]}});return cl}
+function mpStationsHtml(s,cl){
+  var h='';
+  if(s.off)h+='<div class="mp-note"><b>Not drawn on the map</b>Alaska and Hawaii are outside the 48 states drawn. Use the search box for the programs that apply.</div>';
+  if(!cl)return h;
+  var si=cl.si;
+  h+='<div class="mp-note"><b>FedEx Ground here: '+esc(cl.m)+'</b><p style="margin:4px 0 0">'+si.n+(si.n===1?' facility':' facilities')+' ('+si.r+' station '+(si.r===1?'listing':'listings')+' in the master list).'+(cl.d>1.5?' This pin is '+Math.round(cl.d)+' mi from the center of the group.':'')+' Facilities are placed at the group center, not at each street address.</p>'+
+   '<details><summary>Show facility addresses</summary><ul class="mp-sl">'+si.l.map(function(x){return '<li><b>'+esc(x[0])+'</b> <span>'+esc(x[1])+'</span><br>'+esc(x[2])+', '+esc(x[3])+' '+esc(x[4])+'</li>'}).join('')+'</ul></details></div>';
+  return h;
+}
+function mpResearchHtml(cl){
+  if(!cl)return '';var si=cl.si;
+  if(si.t==='full'&&!(si.u&&si.u.length))return '<div class="mp-note"><b>Local research: '+esc(cl.m)+'</b><p style="margin:4px 0 0">Original FedEx Ground market. Researched in the full pass, closed and ended programs included.</p></div>';
+  return '<div class="mp-note"><b>Local research: '+esc(cl.m)+' (Dec 9, 2026, current programs only)</b>'+(si.u&&si.u.length?'<p style="margin:4px 0 0">Serving utilities as best we could confirm: '+si.u.map(esc).join('; ')+'.</p>':'')+'<p style="margin:6px 0 0">'+esc(si.c||'')+'</p></div>';
+}
+function mpPanel(){
+  var el=$('#mp-panel');var s=MP.sel;
+  if(!MP.tg){MP.tg=1;el.addEventListener('toggle',function(e){var d=e.target;if(d&&d.getAttribute&&d.getAttribute('data-tier'))MP.open[d.getAttribute('data-tier')]=d.open},true)}
+  if(!s){el.innerHTML='<div class="empty">Click the map, or search for a place above it.</div>';return}
+  var L=lookupAt(s.lat,s.lon,s.st,MP.radius,data,MP.MK,MP.places);
+  var stName=s.st?ST_NAMES[s.st]:null;
+  var near=L.near[0];
+  var inRlist=Object.keys(L.inR).sort(function(a,b){return L.inR[a]-L.inR[b]});
+  var h='<div class="mp-hd"><h3>'+esc(s.name||'Dropped pin')+'</h3><div class="meta">'+(stName?esc(stName)+' &middot; ':'Outside the 48 states drawn &middot; ')+s.lat.toFixed(3)+', '+s.lon.toFixed(3)+(near?' &middot; nearest tracked market: '+esc(near.m)+', '+Math.round(near.d)+' mi':'')+'</div>'+
+   '<div class="mp-links"><a target="_blank" rel="noopener" href="https://www.google.com/maps/@'+s.lat.toFixed(5)+','+s.lon.toFixed(5)+',17z/data=!3m1!1e3">Satellite view</a><a target="_blank" rel="noopener" href="https://www.openstreetmap.org/#map=15/'+s.lat.toFixed(5)+'/'+s.lon.toFixed(5)+'">Street map</a></div></div>';
+  if(L.site&&L.site.notes){h+='<div class="mp-note warn"><b>Site notes: '+esc(L.site.short)+'</b>'+L.site.notes.map(function(n){return '<p style="margin:4px 0 0">'+esc(n.t)+'</p>'}).join('')+'</div>'}
+  if(s.op){var o=s.op;h+='<div class="mp-note mp-opcard"><b>Gateway '+(o.status==='Planned'?'planned':'operating')+' site: '+esc(o.name)+'</b><p style="margin:4px 0 0">'+esc(o.addr)+', '+esc(o.city)+', '+esc(o.st)+(o.zip?' '+esc(o.zip):'')+'</p>'+(o.approx?'<p style="margin:4px 0 0;color:var(--muted)">The pin is at the city center. The street address could not be matched exactly.</p>':'')+'</div>'}
+  var cl=mpCluster(s);
+  h+=mpStationsHtml(s,cl);
+  h+=rollupHtml(L.fed.concat(L.state,L.local));
+  var show=function(k){return !MP.level||MP.level===k};
+  if(show('fed'))h+=mpTier('fed','Federal and national',L.fed,'Apply anywhere in the U.S.','None tracked.');
+  var stEmpty=!s.st?'This pin is outside the states drawn.':'No state-level programs are tracked for '+esc(stName)+'.'+(OTHER[s.st]?' See the research note below.':'');
+  if(show('state'))h+=mpTier('state','State'+(stName?': '+esc(stName):''),L.state,'Run by the state or a state agency. Covers the whole state unless the program says otherwise.',stEmpty);
+  var locWhy=inRlist.length?'Tracked FedEx locations within '+MP.radius+' mi: '+inRlist.slice(0,10).map(function(m){return esc(m)+' ('+Math.round(L.inR[m])+' mi)'}).join(', ')+(inRlist.length>10?' and '+(inRlist.length-10)+' more':'')+'. Utility and local programs depend on who serves the exact address, so confirm before relying on one.':'';
+  var locEmpty=OTHER[s.st]&&!inRlist.length?'No local or utility programs are tracked for '+esc(stName)+'. See the research note below.':inRlist.length?'No local, utility, or regional programs are tracked for the markets in range.':'No tracked market within '+MP.radius+' mi'+(near?'. Nearest is '+esc(near.m)+' at '+Math.round(near.d)+' mi. Raise the local radius to include it':'')+'. Local and utility programs were not researched for this area, which does not mean none exist.';
+  if(show('local')){h+=mpTier('local','Local, utility, and regional',L.local,locWhy,locEmpty);
+  h+=mpResearchHtml(cl)}
+  if(ALT.length){var LA=lookupAt(s.lat,s.lon,s.st,MP.radius,ALT,MP.MK,MP.places),ar=LA.fed.concat(LA.state,LA.local);if(ar.length)h+=mpTier('alt','Hydrogen, natural gas, and other fuels',ar,'Not electric. Listed so you know they exist.','None.')}
+  if(L.otherState.length){h+='<div class="mp-ex"><b>Not shown, different state ('+L.otherState.length+'):</b> programs tagged to nearby markets but run for another state, such as '+L.otherState.slice(0,3).map(function(r){return esc(r.program)}).join('; ')+(L.otherState.length>3?'; and others':'')+'. Utility service areas can cross state lines, so ask the utility if the site is near the border.</div>'}
+  if(L.excluded.length){h+='<div class="mp-ex"><b>Left out for this site:</b> '+L.excluded.map(function(r){return esc(r.program)}).join('; ')+'. '+esc(L.site.excludeWhy||'')+'</div>'}
+  if(s.st&&OTHER[s.st]&&MP.notes&&MP.notes[s.st]){var sn=MP.notes[s.st];h+='<div class="mp-note"><b>Research note: '+esc(stName)+' (Dec 9, 2026, current programs only)</b><p style="margin:4px 0 0">'+esc(sn.summary)+'</p><p style="margin:6px 0 0;color:var(--muted)">Checked: '+esc(sn.searched)+'</p></div>'}
+  h+='<div class="mp-cov">Coverage: '+data.length+' programs. The 50 original FedEx Ground markets got a full pass, closed and ended programs included. Every other FedEx Ground location ('+(Object.keys(MP.sites||{}).length-50)+' metro groups and small towns, all 48 states drawn plus Alaska and Hawaii) got a current-programs-only pass, grouped by serving utility and region, so closed or ended programs there are not listed. State-level programs were researched for every state. Local and utility matches use the tracked locations within the radius. State outlines are generalized and county lines are not drawn.</div>';
+  el.innerHTML=h;
+}
+function mpApply(){
+  MP.els.g.setAttribute('transform','translate('+MP.tx.toFixed(2)+' '+MP.ty.toFixed(2)+') scale('+MP.k.toFixed(4)+')');
+  var k=MP.k;
+  MP.els.mk.forEach(function(c){c.el.setAttribute('r',(c.sz/k).toFixed(3))});
+  MP.els.pl.forEach(function(p){p.el.setAttribute('transform','translate('+p.x.toFixed(1)+' '+p.y.toFixed(1)+') rotate(45) scale('+(1/k).toFixed(4)+')')});
+  (MP.els.op||[]).forEach(function(p){p.el.setAttribute('transform','translate('+p.x.toFixed(1)+' '+p.y.toFixed(1)+') scale('+(1/k).toFixed(4)+') translate('+(p.dx||0)+' 0)')});
+  (MP.els.opt||[]).forEach(function(l){l.el.setAttribute('transform','translate('+l.x.toFixed(1)+' '+l.y.toFixed(1)+') scale('+(1/k).toFixed(4)+') translate('+(l.dx||0)+' 0)');l.el.setAttribute('display',k<l.min?'none':'inline')});
+  MP.els.lab.forEach(function(l){l.el.setAttribute('transform','translate('+l.x.toFixed(1)+' '+l.y.toFixed(1)+') scale('+(1/k).toFixed(4)+')');l.el.setAttribute('display',k<l.min?'none':'inline')});
+  MP.els.sel.querySelectorAll('.mp-pin').forEach(function(p){var a=p.getAttribute('data-xy').split(',');p.setAttribute('transform','translate('+a[0]+' '+a[1]+') scale('+(1/k).toFixed(4)+')')});
+  var rect=MP.els.svg.getBoundingClientRect(),w=rect.width||MP.W,u=w/MP.W;
+  var c=[(MP.W/2-MP.tx)/k,(MP.H/2-MP.ty)/k],a=MP.proj.inv(c[0],c[1]),b=MP.proj.inv(c[0]+1,c[1]);
+  var mpu=miles(a[1],a[0],b[1],b[0]),mpx=mpu/(k*u),nice=[1,2,5,10,25,50,100,250,500,1000],len=90*mpx,pick=nice[0];
+  nice.forEach(function(n){if(n<=len)pick=n});
+  $('#mp-scale').innerHTML='<i style="width:'+Math.round(pick/mpx)+'px"></i>'+pick+' mi';
+}
+function mpClamp(){var pad=40,k=MP.k;MP.tx=Math.min(pad,Math.max(MP.W-MP.W*k-pad,MP.tx));MP.ty=Math.min(pad,Math.max(MP.H-MP.H*k-pad,MP.ty))}
+function mpZoomAt(px,py,k2){k2=Math.max(1,Math.min(70,k2));var k=MP.k;MP.tx=px-(px-MP.tx)*k2/k;MP.ty=py-(py-MP.ty)*k2/k;MP.k=k2;mpClamp();mpApply()}
+function mpAnimate(tx,ty,k){
+  var s={tx:MP.tx,ty:MP.ty,k:MP.k},t0=null,dur=650;
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){MP.tx=tx;MP.ty=ty;MP.k=k;mpClamp();mpApply();return}
+  var id=++MP.anim;
+  function step(t){if(id!==MP.anim)return;if(t0===null)t0=t;var p=Math.min(1,(t-t0)/dur),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+    var lk=Math.exp(Math.log(s.k)+(Math.log(k)-Math.log(s.k))*e);
+    MP.k=lk;MP.tx=s.tx+(tx-s.tx)*e;MP.ty=s.ty+(ty-s.ty)*e;mpClamp();mpApply();if(p<1)requestAnimationFrame(step)}
+  requestAnimationFrame(step);
+}
+MP.anim=0;
+function mpZoomTo(lat,lon,k){var q=MP.proj.fwd(lon,lat);mpAnimate(MP.W/2-q[0]*k,MP.H/2-q[1]*k,k)}
+function mpDrawSel(){
+  if(!MP.els.sel||!MP.sel)return;
+  var s=MP.sel;
+  if(s.off){MP.els.sel.innerHTML='';Object.keys(MP.els.st).forEach(function(a){MP.els.st[a].classList.remove('sel')});return}
+  var q=MP.proj.fwd(s.lon,s.lat);
+  MP.els.sel.innerHTML='<path class="mp-rad" d="'+circlePath(s.lat,s.lon,MP.radius)+'"></path><g class="mp-pin" data-xy="'+q[0].toFixed(1)+','+q[1].toFixed(1)+'" transform="translate('+q[0].toFixed(1)+' '+q[1].toFixed(1)+') scale('+(1/MP.k).toFixed(4)+')"><path d="M0 0C-9-10-11-15-11-20a11 11 0 1 1 22 0C11-15 9-10 0 0z"></path><circle cy="-20" r="4"></circle></g>';
+  Object.keys(MP.els.st).forEach(function(a){MP.els.st[a].classList.toggle('sel',a===s.st)});
+}
+function mpState(lat,lon){
+  var st=stateAt(lat,lon);if(st)return st;
+  var best=null;Object.keys(MP.MK).forEach(function(m){var d=miles(lat,lon,MP.MK[m][0],MP.MK[m][1]);if(d<=15&&(!best||d<best.d))best={m:m,d:d}});
+  return best?MKT_ST[best.m]:null;
+}
+function mpName(m){var si=MP.sites&&MP.sites[m];return si&&si.t==='town'?m:m+' area'}
+function mpSelect(lat,lon,name,zoomK,placeId,st,op){
+  MP.sel={lat:lat,lon:lon,name:name,st:st||mpState(lat,lon),place:placeId||null,op:op||null};
+  MP.sel.off=!!(MP.sel.st&&OFFMAP[MP.sel.st]);
+  mpPanel();if(MP.els.svg){mpDrawSel();if(zoomK&&!MP.sel.off)mpZoomTo(lat,lon,zoomK)}
+}
+function mpFillJump(){
+  var rg={};REG.forEach(function(g){g[1].forEach(function(m){rg[m[0]]=g[0]})});
+  function ent(k,n,st,lab){var sn=ST_NAMES[st]||'';return {k:k,n:n,st:st||'',lab:lab,h:(n+' '+sn).toLowerCase()}}
+  MP.idx=MP.places.map(function(p){return ent('p:'+p.id,p.name,p.st,'Site reference'+(p.st?' &middot; '+esc(ST_NAMES[p.st]||p.st):''))})
+    .concat(Object.keys(MP.MK).map(function(m){var si=MP.sites&&MP.sites[m],st=MKT_ST[m];return ent('m:'+m,m,st,'FedEx location &middot; '+esc(ST_NAMES[st]||st||'')+(si?' &middot; '+si.n+(si.n===1?' facility':' facilities'):''))}));
+  (MP.ops||[]).forEach(function(o){var e=ent('o:'+o.id,o.name,o.st,'Gateway '+(o.status==='Planned'?'planned':'operating')+' site &middot; '+esc(o.addr)+', '+esc(o.city)+', '+esc(o.st));e.h+=' '+(o.addr+' '+o.city+' gateway '+(o.status==='Planned'?'planned':'operating')).toLowerCase();MP.idx.unshift(e)});
+  var seen={};Object.keys(MP.MK).forEach(function(m){var si=MP.sites&&MP.sites[m];if(!si||!si.l)return;si.l.forEach(function(x){var c=x[3],st=MKT_ST[m]||'';if(!c||c.toLowerCase()===m.toLowerCase().replace(/,.*$/,''))return;var key=m+'|'+c.toLowerCase()+'|'+st;if(seen[key])return;seen[key]=1;MP.idx.push(ent('m:'+m,c+', '+st,st,'FedEx facility city &middot; part of the '+esc(m)+' location'))})});
+  $('#mp-rad').innerHTML=[25,50,75,100].map(function(n){return '<option value="'+n+'"'+(n===MP.radius?' selected':'')+'>'+n+' mi</option>'}).join('');
+}
+function mpSearch(q){
+  var toks=q.toLowerCase().split(/\s+/).filter(Boolean);if(!toks.length)return {list:[],total:0};
+  var first=toks[0],all=MP.idx.filter(function(e){var ws=e.h.split(/[\s,\-\/().]+/);return toks.every(function(t){return e.st.toLowerCase()===t||ws.some(function(w){return w.indexOf(t)===0})})});
+  all.sort(function(a,b){var ra=a.n.toLowerCase().indexOf(first)===0?0:1,rb=b.n.toLowerCase().indexOf(first)===0?0:1;if(ra!==rb)return ra-rb;var ta=a.k.charAt(0)==='p'?0:1,tb=b.k.charAt(0)==='p'?0:1;if(ta!==tb)return ta-tb;return a.n.localeCompare(b.n)});
+  return {list:all.slice(0,12),total:all.length}}
+function mpShowRes(){
+  var inp=$('#mp-jump'),box=$('#mp-res');if(!inp||!box)return;
+  var q=inp.value.trim();MP.ri=-1;
+  if(!q){box.hidden=true;inp.setAttribute('aria-expanded','false');return}
+  var r=mpSearch(q);MP.rl=r.list;
+  box.innerHTML=r.list.length?r.list.map(function(e,i){return '<button type="button" role="option" data-mk="'+esc(e.k)+'" data-i="'+i+'"><b>'+esc(e.n)+'</b><small>'+e.lab+'</small></button>'}).join('')+(r.total>r.list.length?'<div class="none">Showing '+r.list.length+' of '+r.total+'. Keep typing to narrow it.</div>':''):'<div class="none">No place, market, or state matches that. Try a city or a state name.</div>';
+  box.hidden=false;inp.setAttribute('aria-expanded','true');
+}
+function mpPick(k){
+  var e=MP.idx.filter(function(x){return x.k===k})[0];if(!e)return;
+  var inp=$('#mp-jump');inp.value=e.n;$('#mp-res').hidden=true;inp.setAttribute('aria-expanded','false');inp.blur();mpJump(k)}
+function mpBindSearch(){
+  var inp=$('#mp-jump'),box=$('#mp-res');
+  inp.addEventListener('input',mpShowRes);inp.addEventListener('focus',function(){if(inp.value.trim())mpShowRes()});
+  inp.addEventListener('keydown',function(e){
+    var items=box.querySelectorAll('button[data-mk]');
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!items.length)return;MP.ri=e.key==='ArrowDown'?Math.min(items.length-1,MP.ri+1):Math.max(0,MP.ri-1);items.forEach(function(b,i){b.classList.toggle('on',i===MP.ri)});items[MP.ri].scrollIntoView({block:'nearest'});return}
+    if(e.key==='Enter'){e.preventDefault();var b=items[MP.ri>=0?MP.ri:0];if(b)mpPick(b.dataset.mk);return}
+    if(e.key==='Escape'){box.hidden=true;inp.setAttribute('aria-expanded','false')}});
+  box.addEventListener('mousedown',function(e){e.preventDefault()});
+  box.addEventListener('click',function(e){var b=e.target.closest('[data-mk]');if(b)mpPick(b.dataset.mk)});
+  inp.addEventListener('blur',function(){setTimeout(function(){box.hidden=true},120)});
+  document.addEventListener('click',function(e){if(!e.target.closest('.mp-sfw'))box.hidden=true});
+}
+function mpJump(v){
+  if(!v)return;var p=v.split(':'),id=p.slice(1).join(':');
+  if(p[0]==='o'){var o=(MP.ops||[]).filter(function(x){return x.id===id})[0];if(o)mpSelect(o.lat,o.lon,o.name,28,null,o.st,o);return}
+  if(p[0]==='p'){var pl=MP.places.filter(function(x){return x.id===id})[0];if(pl)mpSelect(pl.lat,pl.lon,pl.name,pl.zoom,pl.id,pl.st)}
+  else{var ll=MP.MK[id];if(ll)mpSelect(ll[0],ll[1],mpName(id),22,null,MKT_ST[id])}
+}
+function mpBuild(){
+  var W=MP.W,H=MP.H,svg=$('#mp-svg');
+  MP.feats=decodeStates(MP.states);
+  MP.proj=mkProj(MP.feats,W,H);
+  var h='<g id="mp-g"><g id="mp-states">';
+  MP.feats.forEach(function(f){h+='<path class="mp-st'+(TRACKED[f.id]?' trk':OTHER[f.id]?' oth':'')+'" data-st="'+f.id+'" d="'+f.polys.map(function(P){return ringPath(P[0])}).join('')+'"><title>'+ST_NAMES[f.id]+(TRACKED[f.id]?' (original FedEx market state)':OTHER[f.id]?' (FedEx stations added Dec 9; current programs only)':' (not researched)')+'</title></path>'});
+  h+='</g><g id="mp-sel"></g><g id="mp-mkg">';
+  var mk=Object.keys(MP.MK).filter(function(m){return !OFFMAP[MKT_ST[m]]}).map(function(m){var q=MP.proj.fwd(MP.MK[m][1],MP.MK[m][0]),si=MP.sites[m]||{n:1,t:'full'},lv=localLive(m);return {m:m,x:q[0],y:q[1],live:lv,n:si.n,t:si.t,sz:2.8+Math.min(3.5,Math.sqrt(si.n)*0.9)+(lv?0.6:0)}}).sort(function(a,b){return b.n-a.n});
+  mk.forEach(function(d){h+='<circle class="mp-mk '+(d.live?'on':'off')+'" cx="'+d.x.toFixed(1)+'" cy="'+d.y.toFixed(1)+'" r="5" data-m="'+esc(d.m)+'" aria-label="'+esc(d.m)+'"></circle>'});
+  h+='</g><g id="mp-plg">';
+  var pls=MP.places.filter(function(p){return !p.alias}).map(function(p){var q=MP.proj.fwd(p.lon,p.lat);return {p:p,x:q[0],y:q[1]}});
+  pls.forEach(function(d){h+='<rect class="mp-pl" x="-4.5" y="-4.5" width="9" height="9" data-p="'+d.p.id+'" aria-label="'+esc(d.p.name)+'"></rect>'});
+  h+='</g><g id="mp-lab">';
+  var labs=mk.map(function(d){return {t:d.m,x:d.x,y:d.y,min:d.t==='full'?4:d.t==='new'?9:16}}).concat(pls.map(function(d){return {t:d.p.short,x:d.x,y:d.y,min:1.6}}));
+  labs.forEach(function(l){h+='<text class="mp-lab" x="8" y="4">'+esc(l.t)+'</text>'});
+  var ops=(MP.ops||[]).filter(function(o){return !OFFMAP[o.st]}).map(function(o){var q=MP.proj.fwd(o.lon,o.lat);return {o:o,x:q[0],y:q[1]}});
+  /* sites less than half a mile apart would sit on top of each other at any zoom, so spread them side by side in screen pixels */
+  ops.forEach(function(d){d.dx=0;d.anc=0});
+  ops.forEach(function(a){if(a.g)return;var grp=ops.filter(function(b){return !b.g&&miles(a.o.lat,a.o.lon,b.o.lat,b.o.lon)<0.5});if(grp.length<2)return;
+    grp.sort(function(p,q){return p.o.lon-q.o.lon});grp.forEach(function(b,i){b.g=1;b.dx=(i-(grp.length-1)/2)*26;b.anc=i<grp.length/2?1:0})});
+  h+='</g><g id="mp-opg">';
+  ops.forEach(function(d){h+='<g class="mp-op'+(d.o.status==='Planned'?' plan':'')+'" data-o="'+esc(d.o.id)+'" aria-label="'+esc(d.o.name)+'"><circle r="15" class="mp-opbg"></circle><use href="#gf-icon-blue" x="-12" y="-12" width="24" height="24"></use></g>'});
+  h+='</g><g id="mp-opl">';
+  ops.forEach(function(d){h+='<text class="mp-lab mp-opt" x="'+(d.anc?-13:12)+'" y="'+(d.anc||d.dx?-12:4)+'"'+(d.anc?' text-anchor="end"':'')+'>'+esc(d.o.name)+(d.o.status==='Planned'?' (planned)':'')+'</text>'});
+  h+='</g></g>';
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);
+  svg.innerHTML=h;
+  var E=MP.els;E.svg=svg;E.g=svg.querySelector('#mp-g');E.sel=svg.querySelector('#mp-sel');
+  E.st={};svg.querySelectorAll('.mp-st').forEach(function(p){E.st[p.getAttribute('data-st')]=p});
+  var cs=svg.querySelectorAll('.mp-mk');E.mk=mk.map(function(d,i){return {el:cs[i],live:d.live,sz:d.sz}});
+  var rs=svg.querySelectorAll('.mp-pl');E.pl=pls.map(function(d,i){return {el:rs[i],x:d.x,y:d.y}});
+  MP.hit=mk.map(function(d,i){return {m:d.m,x:d.x,y:d.y,n:d.n,live:d.live,el:cs[i]}}).concat(pls.map(function(d,i){return {p:d.p,x:d.x,y:d.y,el:rs[i]}}));
+  var ts=svg.querySelectorAll('text.mp-lab');E.lab=labs.map(function(l,i){return {el:ts[i],x:l.x,y:l.y,min:l.min}});
+  E.mkg=svg.querySelector('#mp-mkg');E.plg=svg.querySelector('#mp-plg');E.labg=svg.querySelector('#mp-lab');
+  E.opg=svg.querySelector('#mp-opg');E.opl=svg.querySelector('#mp-opl');
+  var os=svg.querySelectorAll('.mp-op'),ot=svg.querySelectorAll('text.mp-opt');
+  E.op=ops.map(function(d,i){return {el:os[i],x:d.x,y:d.y,dx:d.dx}});E.opt=ops.map(function(d,i){return {el:ot[i],x:d.x,y:d.y,dx:d.dx,min:3}});
+  MP.hit=MP.hit.concat(ops.map(function(d,i){return {o:d.o,x:d.x,y:d.y,dx:d.dx,el:os[i]}}));
+  MP.k=1;MP.tx=0;MP.ty=0;
+  /* pointer: drag to pan, wheel or pinch to zoom, click to drop a pin */
+  var ptrs={},moved=0,pinch0=0,stage=$('#mp-stage');
+  function toView(ev){var r=svg.getBoundingClientRect();return [(ev.clientX-r.left)*W/r.width,(ev.clientY-r.top)*H/r.height]}
+  /* hit testing in screen pixels, so markers are easy to hover and click without zooming in */
+  var tip=document.createElement('div');tip.className='mp-tip';tip.hidden=true;stage.appendChild(tip);
+  function nearest(ev){
+    var r=svg.getBoundingClientRect(),f=W/r.width,v=toView(ev),rad=(ev.pointerType==='touch'?24:18)*f,best=null,bd=1e9,cnt=0,hideM=E.mkg.style.display==='none',hideO=E.opg&&E.opg.style.display==='none';
+    MP.hit.forEach(function(h){if(h.m&&hideM)return;if(h.o&&hideO)return;var dx=h.x*MP.k+MP.tx+(h.dx||0)-v[0],dy=h.y*MP.k+MP.ty-v[1],d=Math.sqrt(dx*dx+dy*dy);if(d<rad){cnt++;var dd=h.o?d-6*f:d;if(dd<bd){bd=dd;best=h}}});
+    return best?{h:best,more:cnt-1}:null}
+  function clearHover(){if(MP.hv){MP.hv.el.classList.remove('hv');MP.hv=null}tip.hidden=true;stage.style.cursor=''}
+  function hover(ev){
+    var n=nearest(ev);if(!n){clearHover();return}
+    var h=n.h;if(MP.hv!==h){if(MP.hv)MP.hv.el.classList.remove('hv');MP.hv=h;h.el.classList.add('hv')}
+    var t=h.o?'<b>'+esc(h.o.name)+'</b><span>Gateway '+(h.o.status==='Planned'?'planned':'operating')+' site<br>'+esc(h.o.addr)+', '+esc(h.o.city)+', '+esc(h.o.st)+'</span>':h.m?'<b>'+esc(mpName(h.m))+'</b><span>'+h.n+' FedEx Ground '+(h.n===1?'facility':'facilities')+'<br>'+h.live+' local or utility '+(h.live===1?'program':'programs')+' open or rolling</span>':'<b>'+esc(h.p.name)+'</b><span>Site reference</span>';
+    tip.innerHTML=t+(n.more>0?'<em>+'+n.more+' more nearby. Zoom in to separate them.</em>':'')+'<em>Click for programs</em>';
+    var sr=stage.getBoundingClientRect(),x=ev.clientX-sr.left+16,y=ev.clientY-sr.top+16;tip.hidden=false;
+    if(x+tip.offsetWidth>sr.width-6)x=ev.clientX-sr.left-tip.offsetWidth-12;if(y+tip.offsetHeight>sr.height-6)y=ev.clientY-sr.top-tip.offsetHeight-12;
+    tip.style.left=Math.max(4,x)+'px';tip.style.top=Math.max(4,y)+'px';stage.style.cursor='pointer'}
+  stage.addEventListener('pointerleave',clearHover);
+  stage.addEventListener('pointerdown',function(ev){if(ev.target.closest('.mp-ctl'))return;clearHover();MP.anim++;ptrs[ev.pointerId]={x:ev.clientX,y:ev.clientY};moved=0;pinch0=0;try{stage.setPointerCapture(ev.pointerId)}catch(e){}});
+  stage.addEventListener('pointermove',function(ev){
+    var p=ptrs[ev.pointerId];if(!p){if(ev.pointerType!=='touch'&&!ev.target.closest('.mp-ctl'))hover(ev);else if(ev.target.closest&&ev.target.closest('.mp-ctl'))clearHover();return}var ids=Object.keys(ptrs);
+    if(ids.length===1){var dx=ev.clientX-p.x,dy=ev.clientY-p.y;moved+=Math.abs(dx)+Math.abs(dy);p.x=ev.clientX;p.y=ev.clientY;
+      var r=svg.getBoundingClientRect(),f=W/r.width;MP.tx+=dx*f;MP.ty+=dy*f;mpClamp();mpApply()}
+    else if(ids.length===2){p.x=ev.clientX;p.y=ev.clientY;var a=ptrs[ids[0]],b=ptrs[ids[1]],d=Math.hypot(a.x-b.x,a.y-b.y);moved+=10;
+      if(pinch0){var r2=svg.getBoundingClientRect(),cx=((a.x+b.x)/2-r2.left)*W/r2.width,cy=((a.y+b.y)/2-r2.top)*H/r2.height;mpZoomAt(cx,cy,MP.k*d/pinch0)}pinch0=d}
+  });
+  function up(ev){var had=ptrs[ev.pointerId];delete ptrs[ev.pointerId];pinch0=0;
+    if(had&&moved<6&&Object.keys(ptrs).length===0&&ev.type==='pointerup'){
+      var nh=nearest(ev),t=nh&&nh.h;
+      if(t&&t.o){var o=t.o;$('#mp-jump').value=o.name;mpSelect(o.lat,o.lon,o.name,null,null,o.st,o);return}
+      if(t&&t.m){var m=t.m,ll=MP.MK[m];$('#mp-jump').value=m;mpSelect(ll[0],ll[1],mpName(m),null,null,MKT_ST[m]);return}
+      if(t&&t.p){var pl=t.p;$('#mp-jump').value=pl.name;mpSelect(pl.lat,pl.lon,pl.name,null,pl.id,pl.st);return}
+      var v=toView(ev),c=MP.proj.inv((v[0]-MP.tx)/MP.k,(v[1]-MP.ty)/MP.k);$('#mp-jump').value='';mpSelect(c[1],c[0],'Dropped pin',null)}}
+  stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+  stage.addEventListener('wheel',function(ev){ev.preventDefault();MP.anim++;var v=toView(ev);mpZoomAt(v[0],v[1],MP.k*Math.exp(-ev.deltaY*0.0016))},{passive:false});
+  $('#mp-in').addEventListener('click',function(){MP.anim++;mpZoomAt(W/2,H/2,MP.k*1.8)});
+  $('#mp-out').addEventListener('click',function(){MP.anim++;mpZoomAt(W/2,H/2,MP.k/1.8)});
+  $('#mp-reset').addEventListener('click',function(){mpAnimate(0,0,1)});
+  $('#mp-sat').addEventListener('click',function(){
+    var k=MP.k,z=Math.max(3,Math.min(19,Math.round(4+Math.log(k)/Math.LN2))),lat,lon,s=MP.sel,used=false;
+    if(s&&!s.off){var q=MP.proj.fwd(s.lon,s.lat),sx=q[0]*k+MP.tx,sy=q[1]*k+MP.ty;if(sx>=0&&sx<=MP.W&&sy>=0&&sy<=MP.H){lat=s.lat;lon=s.lon;z=Math.max(z,15);used=true}}
+    if(!used){var c=MP.proj.inv((MP.W/2-MP.tx)/k,(MP.H/2-MP.ty)/k);lon=c[0];lat=c[1]}
+    window.open('https://www.google.com/maps/@'+lat.toFixed(5)+','+lon.toFixed(5)+','+z+'z/data=!3m1!1e3','_blank','noopener')});
+  $('#mp-ops').addEventListener('change',function(){var d=this.checked?'':'none';E.opg.style.display=d;E.opl.style.display=d});
+  $('#mp-pins').addEventListener('change',function(){var d=this.checked?'':'none';E.mkg.style.display=d;E.labg.style.display=d});
+  window.addEventListener('resize',function(){if(MP.ready)mpApply()});
+  mpApply();
+}
+function mpInit(){
+  if(MP.ready||MP.loading)return;MP.loading=true;
+  var msg=$('#mp-msg');
+  Promise.all([getJson('places.json'),getJson('states.json')]).then(function(r){
+    MP.places=r[0].places;MP.MK=r[0].markets;MP.states=r[1];MP.notes=r[0].stateNotes||{};MP.sites=r[0].sites||{};MP.ops=r[0].ops||[];
+    mpFillJump();
+    mpBindSearch();
+    $('#mp-rad').addEventListener('change',function(){MP.radius=+this.value;mpPanel();mpDrawSel()});
+    $('#mp-lvl').addEventListener('click',function(e){var b=e.target.closest('[data-mlvl]');if(!b)return;MP.level=b.dataset.mlvl;document.querySelectorAll('#mp-lvl [data-mlvl]').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});mpPanel()});
+    $('#mp-live').addEventListener('change',function(){MP.liveOnly=this.checked;mpPanel()});
+    mpBuild();MP.ready=true;
+    $('#mp-jump').value='';mpPanel();
+  }).catch(function(e){MP.loading=false;msg.style.display='grid';msg.textContent='The map data could not be loaded. Reload the page, or ask the Gateway team to republish the board.';console.error(e)});
+}
+/* ===== end map ===== */
+
+fetch('programs.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(d){
+  ALL=d.programs||d;data=ALL.filter(function(r){return r.fuel!=='alt'});ALT=ALL.filter(function(r){return r.fuel==='alt'});if(d.refreshed){REFRESHED=pd(d.refreshed)}
+  $('#asof').textContent='Refreshed '+fmt(REFRESHED);
+  ALL.forEach(function(r){byId[r.id]=r});
+  $('#loading').hidden=true;
+  initControls();bind();trBind();scBind();trInit();renderStale();renderTicker();renderRail();schInit();renderMarkets();renderChanges();renderAbout();render();
+  showView(location.hash.slice(1)||'board');
+}).catch(function(e){$('#loading').textContent='The program data could not be loaded. Reload the page, or ask the Gateway team to republish the board.'});
+})();
+</script>
+
+</body></html>
